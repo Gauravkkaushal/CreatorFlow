@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { DashboardSidebar, DashboardTopNav } from '@/components/layout/sidebar'
+import { CommandPalette } from '@/components/layout/command-palette'
 import { cn } from '@/lib/utils'
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -21,6 +22,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
+      <CommandPalette />
     </div>
   )
 }

@@ -4,42 +4,12 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
-import {
-  Bell,
-  CalendarDays,
-  Compass,
-  Lightbulb,
-  LogOut,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plug,
-  Radio,
-  Settings,
-  User,
-  UsersRound,
-  Video,
-  X,
-} from 'lucide-react'
+import { Bell, Compass, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, User, X } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { DEMO_CHANNEL, isClientDemoMode } from '@/lib/demo-mode'
 import { Logo, LogoMark } from '@/components/brand/logo'
-
-const navItems = [
-  { href: '/dashboard', label: 'Home', icon: Compass },
-  { href: '/audience', label: 'Audience', icon: UsersRound },
-  { href: '/content-planner', label: 'Ideas and projects', icon: Lightbulb },
-  { href: '/calendar', label: 'Publishing calendar', icon: CalendarDays },
-  { href: '/stream-studio', label: 'Live studio', icon: Radio },
-  { href: '/video-management', label: 'Video library', icon: Video },
-]
-
-const footerItems = [
-  { href: '/integrations', label: 'Channel connection', icon: Plug },
-  { href: '/settings', label: 'Settings', icon: Settings },
-]
-
-const allItems = [...navItems, ...footerItems]
+import { allItems, footerItems, growItems, navItems } from '@/components/layout/nav-items'
+import { openCommandPalette } from '@/components/layout/command-palette'
 
 function isActive(pathname: string, href: string) {
   return pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
@@ -148,6 +118,12 @@ export function DashboardSidebar({ collapsed, onCollapsedChange }: { collapsed: 
             <NavRow key={item.href} {...item} active={isActive(pathname, item.href)} collapsed={collapsed} />
           ))}
         </div>
+        {collapsed ? <div className="mx-2 my-3 border-t border-line" /> : <p className="mb-2 mt-6 px-2.5 text-xs text-fg-3">Grow</p>}
+        <div className="space-y-0.5">
+          {growItems.map((item) => (
+            <NavRow key={item.href} {...item} active={isActive(pathname, item.href)} collapsed={collapsed} />
+          ))}
+        </div>
       </nav>
 
       <div className="space-y-0.5 border-t border-line p-3">
@@ -188,6 +164,15 @@ export function DashboardTopNav() {
       </p>
 
       <div className="ml-auto flex items-center gap-2">
+        <button
+          onClick={openCommandPalette}
+          className="flex h-9 items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 text-[13px] text-fg-3 transition-colors hover:border-line-strong hover:text-fg sm:w-56"
+          aria-label="Search and jump, Control K"
+        >
+          <Search className="h-4 w-4" strokeWidth={1.5} />
+          <span className="hidden whitespace-nowrap sm:inline">Search or jump to…</span>
+          <kbd className="meta ml-auto hidden whitespace-nowrap rounded border border-line px-1.5 sm:inline">Ctrl K</kbd>
+        </button>
         <button
           onClick={() => setShowNotifications((value) => !value)}
           className="relative flex h-9 w-9 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-raised hover:text-fg"
