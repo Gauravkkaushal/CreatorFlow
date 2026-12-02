@@ -18,6 +18,13 @@ CreatorFlow AI helps YouTube creators turn their audience comments into data-dri
 | **Video Management** | Performance stats, AI SEO optimizer for titles/tags/descriptions |
 | **Integrations** | YouTube Data API connection, sync frequency settings |
 | **Settings** | Channel persona, AI model preferences, API key management |
+| **Comment Inbox** | Comments sorted by reply priority (questions, requests, complaints), superfans, spam filter, 3 AI reply drafts, post replies to YouTube |
+| **Title & Thumbnail Lab** | Explainable title score, 10 AI title ideas, YouTube feed preview (desktop/phone, dark/light) with up to 3 thumbnails |
+| **Video Doctor** | Outlier score vs your channel median, engagement, best upload day, and evidence-backed findings per video |
+| **Script Studio** | Section-by-section scripts, hook formulas and checks, runtime from speaking pace, teleprompter with mirror mode |
+| **Competitor Tracker** | Track channels by @handle or link and see their videos that beat their own median |
+| **Repurpose** | One video into 3 Shorts, a community post with poll, an X post and an Instagram caption |
+| **Quick search** | Ctrl/Cmd+K or / to jump to any page, video or idea |
 | **Demo Mode** | Full demo experience with rich mock data — no API keys needed |
 
 ---

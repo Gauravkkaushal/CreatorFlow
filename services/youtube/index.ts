@@ -230,6 +230,59 @@ class YouTubeLiveAdapter {
     return this.getVideoDetails(playlist.items?.map((i) => i.contentDetails.videoId) ?? [], accessToken)
   }
 
+  /** Any public channel by @handle or channel ID, with its latest uploads. About 4 quota units. */
+  async getPublicChannelWithVideos(ref: { kind: 'handle' | 'id'; value: string }, token?: string, maxResults = 20): Promise<{ channel: ChannelInfo; handle?: string; videos: YouTubeVideo[] } | null> {
+    const data = await this.get<{
+      items?: Array<{
+        id: string
+        snippet: { title: string; description: string; customUrl?: string; thumbnails: { default: { url: string } } }
+        statistics: { subscriberCount?: string; videoCount?: string }
+        contentDetails: { relatedPlaylists: { uploads: string } }
+      }>
+    }>('/channels', {
+      part: 'snippet,statistics,contentDetails',
+      ...(ref.kind === 'handle' ? { forHandle: ref.value } : { id: ref.value }),
+    }, token)
+    const item = data.items?.[0]
+    if (!item) return null
+    const playlist = await this.get<{ items?: Array<{ contentDetails: { videoId: string } }> }>(
+      '/playlistItems',
+      { part: 'contentDetails', playlistId: item.contentDetails.relatedPlaylists.uploads, maxResults },
+      token
+    )
+    const videos = await this.getVideoDetails(playlist.items?.map((i) => i.contentDetails.videoId) ?? [], token)
+    return {
+      channel: {
+        channelId: item.id,
+        channelTitle: item.snippet.title,
+        channelDescription: item.snippet.description || '',
+        thumbnailUrl: item.snippet.thumbnails.default.url,
+        subscriberCount: parseInt(item.statistics.subscriberCount || '0', 10),
+        videoCount: parseInt(item.statistics.videoCount || '0', 10),
+      },
+      handle: item.snippet.customUrl,
+      videos,
+    }
+  }
+
+  /** Reply to a top-level comment as the signed-in channel. Needs the youtube.force-ssl scope. */
+  async replyToComment(accessToken: string, parentId: string, text: string): Promise<{ id: string }> {
+    const url = new URL(this.BASE + '/comments')
+    url.searchParams.set('part', 'snippet')
+    const res = await fetch(url.toString(), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snippet: { parentId, textOriginal: text } }),
+      cache: 'no-store',
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(`YouTube API error ${res.status}: ${JSON.stringify(err)}`)
+    }
+    const json = (await res.json()) as { id: string }
+    return { id: json.id }
+  }
+
   private async getVideoDetails(ids: string[], token?: string): Promise<YouTubeVideo[]> {
     if (!ids.length) return []
 
@@ -400,6 +453,12 @@ export const getMyVideos = async (accessToken?: string, maxResults?: number): Pr
   if (!accessToken) return []
   return new YouTubeLiveAdapter(process.env.YOUTUBE_API_KEY).getMyVideos(accessToken, maxResults)
 }
+
+export const getPublicChannelWithVideos = (ref: { kind: 'handle' | 'id'; value: string }, accessToken?: string, maxResults?: number) =>
+  new YouTubeLiveAdapter(process.env.YOUTUBE_API_KEY).getPublicChannelWithVideos(ref, accessToken, maxResults)
+
+export const replyToComment = (accessToken: string, parentId: string, text: string) =>
+  new YouTubeLiveAdapter(process.env.YOUTUBE_API_KEY).replyToComment(accessToken, parentId, text)
 
 // Named exports
 export const getChannelInfo = (channelId: string) =>

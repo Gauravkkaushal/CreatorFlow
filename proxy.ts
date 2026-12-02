@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
+// Writing tools that return template output in demo mode and never touch user data
+const DEMO_PUBLIC_API = ['/api/ai/generate-script', '/api/ai/titles', '/api/ai/repurpose', '/api/comments/replies']
+
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
@@ -28,11 +31,11 @@ export function proxy(req: NextRequest) {
     return NextResponse.next()
   }
 
-  // Allow unauthenticated preview of workspace UI pages and demo-enabled script generation in demo mode,
+  // Allow unauthenticated preview of workspace UI pages and the demo-safe AI writing tools in demo mode,
   // while keeping other API routes protected
   if (
     isDemoMode &&
-    (!pathname.startsWith('/api') || pathname === '/api/ai/generate-script')
+    (!pathname.startsWith('/api') || DEMO_PUBLIC_API.includes(pathname))
   ) {
     return NextResponse.next()
   }
