@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
+import { Geist, Geist_Mono } from "next/font/google";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: {
@@ -9,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | CreatorFlow AI",
   },
   description:
-    "AI-powered YouTube creator command center. Analyze audience comments, discover content opportunities, plan your calendar, and manage livestreams — all in one workspace.",
+    "A workspace for YouTube creators. Read what your viewers ask for in the comments, then plan, script, schedule and stream the videos that answer it.",
   keywords: [
     "YouTube creator tools",
     "AI content planning",
@@ -25,7 +29,7 @@ export const metadata: Metadata = {
     url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
     siteName: "CreatorFlow AI",
     title: "CreatorFlow AI — YouTube Creator Command Center",
-    description: "From audience insights to action. AI-powered creator intelligence.",
+    description: "Turn what your viewers ask for into your next videos.",
   },
   robots: {
     index: true,
@@ -39,21 +43,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      </head>
-      <body className="min-h-screen bg-[#0f0f0f] antialiased">
+    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-page font-sans text-fg antialiased">
         <Providers>
           {children}
           <Toaster
             position="bottom-right"
             toastOptions={{
               style: {
-                background: '#212121',
-                border: '1px solid #3e3e3e',
-                color: '#f1f1f1',
+                background: '#232325',
+                border: '1px solid rgb(237 237 237 / 0.14)',
+                color: '#ededed',
+                fontFamily: 'var(--font-geist)',
               },
             }}
           />

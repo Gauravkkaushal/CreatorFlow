@@ -8,10 +8,11 @@ import {
   GripVertical,
   MessageCircle,
   Plus,
-  Sparkles,
+  PenLine,
   WandSparkles,
   X,
 } from 'lucide-react'
+import { PageHeader } from '@/components/ui/page-header'
 import { DEMO_CONTENT_IDEAS, DEMO_TOPICS, isClientDemoMode } from '@/lib/demo-mode'
 import { useInsights } from '@/lib/use-insights'
 import { useIdeas, useCreateIdea, useUpdateIdea, type Idea } from '@/lib/use-ideas'
@@ -39,11 +40,11 @@ type Project = Pick<ContentIdea, '_id' | 'title' | 'contentType' | 'status' | 't
 
 const stageOrder: ContentStatus[] = ['idea', 'draft', 'approved', 'scheduled', 'published']
 const stages: Record<ContentStatus, { title: string; description: string; accent: string }> = {
-  idea: { title: 'Ideas', description: 'Worth exploring', accent: 'bg-violet-400' },
-  draft: { title: 'Writing', description: 'Outline & script', accent: 'bg-sky-400' },
-  approved: { title: 'Producing', description: 'Film & edit', accent: 'bg-amber-400' },
-  scheduled: { title: 'Scheduled', description: 'Ready to publish', accent: 'bg-emerald-400' },
-  published: { title: 'Published', description: 'Track what worked', accent: 'bg-slate-400' },
+  idea: { title: 'Ideas', description: 'Worth exploring', accent: 'bg-fg-3/50' },
+  draft: { title: 'Writing', description: 'Outline and script', accent: 'bg-fg-3' },
+  approved: { title: 'Producing', description: 'Film and edit', accent: 'bg-fg-2' },
+  scheduled: { title: 'Scheduled', description: 'Ready to publish', accent: 'bg-accent' },
+  published: { title: 'Published', description: 'Track what worked', accent: 'bg-positive' },
 }
 
 const initialProjects: Project[] = [
@@ -223,19 +224,23 @@ export default function ContentPlannerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-7 animate-fade-in">
-      <header className="flex justify-end">
-        <button onClick={() => setShowGenerator(true)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:bg-red-400">
-          <WandSparkles className="h-4 w-4" /> Create from an idea
-        </button>
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        title="Ideas and projects"
+        description={`${projects.length} videos and streams, from first idea to published`}
+        actions={
+          <button onClick={() => setShowGenerator(true)} className="btn btn-primary">
+            <Plus className="h-4 w-4" strokeWidth={1.5} /> New from an idea
+          </button>
+        }
+      />
 
       {(ideas.error || updateIdea.error) && (
-        <div role="alert" className="rounded-2xl border border-red-500/25 bg-red-500/10 px-5 py-4 text-sm text-red-200">
+        <div role="alert" className="rounded-xl border border-negative/30 bg-negative-soft px-5 py-4 text-sm text-negative">
           {(ideas.error ?? updateIdea.error)?.message}
         </div>
       )}
-      {ideas.isLoading && <p role="status" className="text-sm text-slate-400">Loading your ideas…</p>}
+      {ideas.isLoading && <p role="status" className="text-sm text-fg-3">Loading your ideas</p>}
 
       <section className="overflow-x-auto pb-3">
         <div className="grid min-w-[1360px] grid-cols-5 gap-4">
@@ -250,13 +255,13 @@ export default function ContentPlannerPage() {
                   if (draggedProjectId) moveProjectToStage(draggedProjectId, status)
                   setDraggedProjectId(null)
                 }}
-                className={'kanban-column flex min-h-[590px] flex-col rounded-2xl border border-white/8 bg-[#10162a]/80 p-3 transition ' + (draggedProjectId ? 'kanban-column-active' : '')}
+                className={'kanban-column flex min-h-[560px] flex-col p-2 transition-colors ' + (draggedProjectId ? 'kanban-column-active' : '')}
               >
-                <div className="mb-4 flex items-start justify-between px-1 pt-1">
-                  <div><div className="flex items-center gap-2"><span className={'h-2 w-2 rounded-full ' + stage.accent} /><h2 className="text-sm font-semibold text-white">{stage.title}</h2><span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">{stageProjects.length}</span></div><p className="mt-1 text-[11px] text-slate-500">{stage.description}</p></div>
-                  <button onClick={() => setShowGenerator(true)} className="rounded-lg p-1 text-slate-500 transition hover:bg-white/5 hover:text-white" aria-label={'Add ' + stage.title + ' project'}><Plus className="h-4 w-4" /></button>
+                <div className="mb-3 flex items-start justify-between px-2 pt-2">
+                  <div><div className="flex items-center gap-2"><span className={'h-2 w-2 rounded-full ' + stage.accent} /><h2 className="text-sm font-medium text-fg">{stage.title}</h2><span className="meta">{stageProjects.length}</span></div><p className="mt-0.5 text-xs text-fg-3">{stage.description}</p></div>
+                  <button onClick={() => setShowGenerator(true)} className="flex h-7 w-7 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg" aria-label={'Add ' + stage.title + ' project'}><Plus className="h-4 w-4" strokeWidth={1.5} /></button>
                 </div>
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {stageProjects.map((project) => (
                     <article
                       key={project._id}
@@ -267,19 +272,19 @@ export default function ContentPlannerPage() {
                         setDraggedProjectId(project._id)
                       }}
                       onDragEnd={() => setDraggedProjectId(null)}
-                      className={'kanban-card group overflow-hidden rounded-xl border border-white/8 bg-[#151b2e] shadow-lg shadow-black/10 transition hover:border-violet-400/40 hover:shadow-violet-950/30 ' + (draggedProjectId === project._id ? 'kanban-card-dragging' : '')}
+                      className={'kanban-card group overflow-hidden rounded-lg border ' + (draggedProjectId === project._id ? 'kanban-card-dragging' : '')}
                     >
-                      <div className={'relative h-20 bg-gradient-to-br ' + project.color}><div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(255,255,255,.3),transparent_22%)]" /><span className="absolute left-3 top-3 rounded-md bg-black/25 px-1.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white">{project.contentType}</span><GripVertical className="absolute right-2 top-2 h-4 w-4 text-white/50" /></div>
                       <div className="p-3.5">
-                        <button onClick={() => setSelectedProject(project)} className="text-left text-sm font-semibold leading-5 text-white transition hover:text-violet-200">{project.title}</button>
-                        <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-400">{project.description}</p>
-                        <div className="mt-4 flex items-center justify-between">{project.demand !== undefined && <span className="inline-flex items-center gap-1 text-[10px] font-medium text-violet-300"><MessageCircle className="h-3 w-3" /> {project.demand} demand</span>}{project.due && <span className="inline-flex max-w-[130px] truncate items-center gap-1 text-[10px] text-slate-500"><Clock3 className="h-3 w-3" /> {project.due}</span>}</div>
-                        <div className="mt-3 flex gap-1 border-t border-white/7 pt-3"><button disabled={status === 'idea'} onClick={() => moveProject(project._id, -1)} className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-slate-400 transition hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-30">Back</button><button onClick={() => setSelectedProject(project)} className="flex-1 rounded-md bg-white/[0.05] px-2 py-1.5 text-[10px] font-semibold text-slate-200 transition hover:bg-violet-500/20 hover:text-white">Open</button><button disabled={status === 'published'} onClick={() => moveProject(project._id, 1)} className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-violet-300 transition hover:bg-violet-500/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-30">Move</button></div>
+                        <div className="mb-2 flex items-center justify-between"><span className="meta">{project.contentType === 'livestream' ? 'Live stream' : project.contentType === 'short' ? 'Short' : 'Video'}</span><GripVertical className="h-4 w-4 text-fg-3 opacity-0 transition-opacity group-hover:opacity-100" strokeWidth={1.5} /></div>
+                        <button onClick={() => setSelectedProject(project)} className="text-left text-sm leading-5 text-fg hover:underline hover:decoration-line-strong hover:underline-offset-2">{project.title}</button>
+                        <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-fg-3">{project.description}</p>
+                        <div className="mt-3 flex items-center justify-between gap-2">{project.demand !== undefined && <span className="meta inline-flex items-center gap-1"><MessageCircle className="h-3 w-3" strokeWidth={1.5} /> {project.demand}</span>}{project.due && <span className="inline-flex min-w-0 items-center gap-1 text-xs text-fg-3"><Clock3 className="h-3 w-3 shrink-0" strokeWidth={1.5} /><span className="truncate">{project.due}</span></span>}</div>
+                        <div className="mt-3 flex gap-1 border-t border-line pt-2"><button disabled={status === 'idea'} onClick={() => moveProject(project._id, -1)} className="btn btn-ghost h-7 px-2 text-xs disabled:opacity-30" aria-label="Move to previous stage">Back</button><button onClick={() => setSelectedProject(project)} className="btn btn-ghost h-7 flex-1 px-2 text-xs">Open</button><button disabled={status === 'published'} onClick={() => moveProject(project._id, 1)} className="btn btn-ghost h-7 px-2 text-xs disabled:opacity-30" aria-label="Move to next stage">Next</button></div>
                       </div>
                     </article>
                   ))}
                 </div>
-                {status === 'idea' && <button onClick={() => setShowGenerator(true)} className="mt-3 flex min-h-24 items-center justify-center gap-2 rounded-xl border border-dashed border-white/12 text-xs font-medium text-slate-500 transition hover:border-violet-400/40 hover:bg-violet-500/[0.06] hover:text-violet-200"><Plus className="h-4 w-4" /> Add an idea</button>}
+                {status === 'idea' && <button onClick={() => setShowGenerator(true)} className="mt-2 flex h-12 items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong text-[13px] text-fg-3 transition-colors hover:bg-card hover:text-fg"><Plus className="h-4 w-4" strokeWidth={1.5} /> Add an idea</button>}
               </div>
             )
           })}
@@ -288,31 +293,32 @@ export default function ContentPlannerPage() {
 
       {showGenerator && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
           onClick={(event) => event.target === event.currentTarget && setShowGenerator(false)}
         >
-          <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#151b2e] shadow-2xl shadow-black/50 animate-slide-up">
-            <div className="shrink-0 flex items-center justify-between border-b border-white/8 p-5">
-              <div><p className="text-sm font-semibold text-white">Create a new video idea</p><p className="mt-1 text-xs text-slate-400">Start with an audience request or any topic you want to own.</p></div>
-              <button onClick={() => setShowGenerator(false)} className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button>
+          <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-card">
+            <div className="shrink-0 flex items-center justify-between border-b border-line p-5">
+              <div><h2 className="text-base font-medium text-fg">New video idea</h2><p className="mt-0.5 text-[13px] text-fg-3">Start from a viewer request or any topic you want to cover</p></div>
+              <button onClick={() => setShowGenerator(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg" aria-label="Close"><X className="h-5 w-5" strokeWidth={1.5} /></button>
             </div>
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
               <div>
-                <label className="text-xs font-semibold text-slate-300">What should this video be about?</label>
+                <label htmlFor="idea-topic" className="label">What should this video be about?</label>
                 <input
+                  id="idea-topic"
                   autoFocus
                   value={topic}
                   onChange={(event) => {
                     setTopic(event.target.value)
                     invalidateGeneration()
                   }}
-                  placeholder="e.g. JWT authentication for beginners"
-                  className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b1020] px-3 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/15"
+                  placeholder="JWT authentication for beginners"
+                  className="field h-10"
                 />
               </div>
               {audienceTopics.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-slate-300">Audience signals</p>
+                  <p className="label">From your audience</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {audienceTopics.map((audienceTopic) => (
                       <button
@@ -321,7 +327,7 @@ export default function ContentPlannerPage() {
                           setTopic(audienceTopic.name)
                           invalidateGeneration()
                         }}
-                        className={'rounded-lg border px-2.5 py-1.5 text-[11px] transition ' + (topic === audienceTopic.name ? 'border-violet-400 bg-violet-500/20 text-white' : 'border-white/10 bg-white/[0.03] text-slate-400 hover:text-white')}
+                        className={'h-7 rounded-md border px-2.5 text-xs transition-colors ' + (topic === audienceTopic.name ? 'border-accent-ink/50 bg-accent-soft text-fg' : 'border-line bg-raised text-fg-2 hover:text-fg')}
                       >
                         {audienceTopic.name}
                       </button>
@@ -331,7 +337,7 @@ export default function ContentPlannerPage() {
               )}
               {!scriptResult && (
                 <div>
-                  <p className="text-xs font-semibold text-slate-300">1. Choose a creator template</p>
+                  <p className="label">Format</p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {CREATOR_TEMPLATES.map((template) => (
                       <button
@@ -340,35 +346,35 @@ export default function ContentPlannerPage() {
                           setTemplateId(template.id)
                           invalidateGeneration()
                         }}
-                        className={'rounded-xl border p-3 text-left transition ' + (templateId === template.id ? 'border-violet-400 bg-violet-500/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25')}
+                        className={'rounded-lg border p-3 text-left transition-colors ' + (templateId === template.id ? 'border-accent-ink/50 bg-accent-soft' : 'border-line bg-raised hover:border-line-strong')}
                       >
-                        <p className="text-xs font-semibold text-white">{template.title}</p>
-                        <p className="mt-1 text-[10px] leading-4 text-slate-400">{template.hint}</p>
+                        <p className="text-[13px] text-fg">{template.title}</p>
+                        <p className="mt-1 text-xs leading-4 text-fg-3">{template.hint}</p>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
               {scriptResult && (
-                <div className="max-h-80 overflow-y-auto rounded-xl border border-violet-400/25 bg-violet-500/[0.06] p-4 pr-3">
-                  <p className="sticky top-0 bg-[#1a2038] pb-2 text-xs font-semibold text-violet-200">{selectedTemplate.title} · {writingLanguage === 'hinglish' ? 'Hinglish' : 'English'} draft</p>
-                  <div className="mt-1 grid gap-3 text-xs leading-5 text-slate-300">
-                    <div><p className="font-semibold text-white">Hook</p><p>{scriptResult.hook}</p></div>
-                    <div><p className="font-semibold text-white">Description</p><p className="whitespace-pre-line">{scriptResult.description}</p></div>
-                    <div><p className="font-semibold text-white">Script flow</p><ol className="mt-1 space-y-1">{scriptResult.outline.map((item, index) => <li key={item}>{index + 1}. {item}</li>)}</ol></div>
-                    <div><p className="font-semibold text-white">CTA</p><p>{scriptResult.cta}</p></div>
+                <div className="max-h-80 overflow-y-auto rounded-lg border border-line bg-canvas p-4 pr-3">
+                  <p className="meta sticky top-0 bg-canvas pb-2">{selectedTemplate.title} · {writingLanguage === 'hinglish' ? 'Hinglish' : 'English'} draft</p>
+                  <div className="mt-1 grid gap-3 text-xs leading-5 text-fg-2">
+                    <div><p className="font-medium text-fg">Hook</p><p>{scriptResult.hook}</p></div>
+                    <div><p className="font-medium text-fg">Description</p><p className="whitespace-pre-line">{scriptResult.description}</p></div>
+                    <div><p className="font-medium text-fg">Script flow</p><ol className="mt-1 space-y-1">{scriptResult.outline.map((item, index) => <li key={item}>{index + 1}. {item}</li>)}</ol></div>
+                    <div><p className="font-medium text-fg">CTA</p><p>{scriptResult.cta}</p></div>
                   </div>
                 </div>
               )}
               <div>
-                <p className="text-xs font-semibold text-slate-300">{scriptResult ? 'Change language or regenerate' : '2. Choose writing language'}</p>
+                <p className="label">{scriptResult ? 'Change the language or write it again' : 'Language'}</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     onClick={() => {
                       setWritingLanguage('english')
                       invalidateGeneration()
                     }}
-                    className={'rounded-lg px-3 py-2 text-xs font-semibold transition ' + (writingLanguage === 'english' ? 'bg-violet-500 text-white' : 'bg-white/[0.05] text-slate-400')}
+                    className={'btn btn-sm ' + (writingLanguage === 'english' ? 'border border-line-strong bg-hover text-fg' : 'btn-ghost')}
                   >
                     English
                   </button>
@@ -377,21 +383,21 @@ export default function ContentPlannerPage() {
                       setWritingLanguage('hinglish')
                       invalidateGeneration()
                     }}
-                    className={'rounded-lg px-3 py-2 text-xs font-semibold transition ' + (writingLanguage === 'hinglish' ? 'bg-violet-500 text-white' : 'bg-white/[0.05] text-slate-400')}
+                    className={'btn btn-sm ' + (writingLanguage === 'hinglish' ? 'border border-line-strong bg-hover text-fg' : 'btn-ghost')}
                   >
                     Hinglish
                   </button>
-                  <button onClick={generateWriting} disabled={!topic.trim() || generating} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-violet-400/50 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/15 disabled:opacity-40">
-                    <Sparkles className="h-3.5 w-3.5" /> {generating ? 'Writing…' : 'Generate script'}
+                  <button onClick={generateWriting} disabled={!topic.trim() || generating} className="btn btn-secondary btn-sm ml-auto">
+                    <PenLine className="h-3.5 w-3.5" strokeWidth={1.5} /> {generating ? 'Writing' : 'Write a script'}
                   </button>
                 </div>
               </div>
-              {scriptError && <p className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{scriptError}</p>}
+              {scriptError && <p role="alert" className="rounded-lg border border-negative/30 bg-negative-soft px-3 py-2 text-[13px] text-fg">{scriptError}</p>}
             </div>
-            <div className="shrink-0 flex gap-3 border-t border-white/8 bg-[#151b2e] p-5">
-              <button onClick={() => setShowGenerator(false)} className="flex-1 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/5">Cancel</button>
-              <button onClick={createProject} disabled={!topic.trim() || generating} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-400 disabled:opacity-50">
-                {generating ? 'Creating…' : <><Sparkles className="h-4 w-4" /> Create project</>}
+            <div className="shrink-0 flex gap-3 border-t border-line bg-card p-5">
+              <button onClick={() => setShowGenerator(false)} className="btn btn-secondary flex-1">Cancel</button>
+              <button onClick={createProject} disabled={!topic.trim() || generating} className="btn btn-primary flex-1">
+                {generating ? 'Creating' : 'Create project'}
               </button>
             </div>
           </div>
@@ -399,7 +405,7 @@ export default function ContentPlannerPage() {
         document.body,
       )}
 
-      {selectedProject && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" onClick={(event) => event.target === event.currentTarget && setSelectedProject(null)}><div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-white/10 bg-[#151b2e] shadow-2xl shadow-black/50 animate-slide-up"><div className="flex items-start justify-between border-b border-white/8 p-5"><div><span className="rounded-md bg-violet-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-200">{stages[selectedProject.status].title}</span><h2 className="mt-3 text-lg font-semibold text-white">{selectedProject.title}</h2></div><button onClick={() => setSelectedProject(null)} className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-white"><X className="h-5 w-5" /></button></div><div className="overflow-y-auto p-5"><p className="text-sm leading-6 text-slate-300">{selectedProject.description}</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{selectedProject.demand !== undefined && <div className="rounded-xl border border-white/8 bg-[#0b1020] p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Audience demand</p><p className="mt-2 text-2xl font-bold text-white">{selectedProject.demand}<span className="text-sm text-slate-500">/100</span></p></div>}<div className="rounded-xl border border-white/8 bg-[#0b1020] p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Next step</p><p className="mt-2 text-sm font-semibold text-slate-200">{stages[selectedProject.status].description}</p></div></div><h3 className="mt-6 text-sm font-semibold text-white">Video outline</h3><ol className="mt-3 space-y-2">{(selectedProject.outline || []).map((step, index) => <li key={step} className="flex gap-3 text-sm text-slate-300"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-[10px] font-bold text-violet-200">{index + 1}</span>{step}</li>)}</ol><ProjectScript project={selectedProject} /></div><div className="flex gap-3 border-t border-white/8 p-5"><button onClick={() => setSelectedProject(null)} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/5">Close</button><button onClick={() => moveProject(selectedProject._id, 1)} disabled={selectedProject.status === 'published'} className="ml-auto inline-flex items-center gap-2 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-400 disabled:opacity-40">Move forward <ArrowRight className="h-4 w-4" /></button></div></div></div>}
+      {selectedProject && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={(event) => event.target === event.currentTarget && setSelectedProject(null)}><div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-line bg-card"><div className="flex items-start justify-between border-b border-line p-5"><div><span className="meta">{stages[selectedProject.status].title}</span><h2 className="mt-1.5 text-lg font-medium text-fg">{selectedProject.title}</h2></div><button onClick={() => setSelectedProject(null)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg" aria-label="Close"><X className="h-5 w-5" strokeWidth={1.5} /></button></div><div className="overflow-y-auto p-5"><p className="text-sm leading-6 text-fg-2">{selectedProject.description}</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{selectedProject.demand !== undefined && <div className="rounded-lg border border-line bg-canvas p-4"><p className="text-[13px] text-fg-3">Audience demand</p><p className="mt-2 text-2xl font-medium text-fg tabular-nums">{selectedProject.demand}<span className="text-sm text-fg-3">/100</span></p></div>}<div className="rounded-lg border border-line bg-canvas p-4"><p className="text-[13px] text-fg-3">Next step</p><p className="mt-2 text-sm text-fg">{stages[selectedProject.status].description}</p></div></div><h3 className="mt-6 text-sm font-medium text-fg">Video outline</h3><ol className="mt-3 space-y-2">{(selectedProject.outline || []).map((step, index) => <li key={step} className="flex gap-3 text-sm text-fg-2"><span className="w-5 shrink-0 font-mono text-fg-3 tabular-nums">{String(index + 1).padStart(2, '0')}</span>{step}</li>)}</ol><ProjectScript project={selectedProject} /></div><div className="flex gap-3 border-t border-line p-5"><button onClick={() => setSelectedProject(null)} className="btn btn-secondary">Close</button><button onClick={() => moveProject(selectedProject._id, 1)} disabled={selectedProject.status === 'published'} className="btn btn-primary ml-auto">Move to next stage <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></button></div></div></div>}
     </div>
   )
 }
@@ -409,14 +415,14 @@ function ProjectScript({ project }: { project: Project }) {
   const fallbackHook = project.outline?.[0] ?? `In this video, we'll cover ${project.title}.`
   const fallbackCta = 'If this helped, like the video, subscribe, and share your questions in the comments.'
 
-  return <section className="mt-7 rounded-xl border border-violet-400/25 bg-violet-500/[0.06] p-4">
-    <p className="text-sm font-semibold text-white">Script draft</p>
-    <p className="mt-1 text-xs text-violet-200">Use this while recording, then edit it in your own voice.</p>
-    <div className="mt-4 space-y-4 text-sm leading-6 text-slate-300">
-      <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Hook</p><p>{script?.hook ?? fallbackHook}</p></div>
-      {script?.description && <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Description</p><p className="whitespace-pre-line">{script.description}</p></div>}
-      <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-200">Talking points</p><ol className="mt-1 space-y-1">{(script?.outline ?? project.outline ?? []).map((step, index) => <li key={step}>{index + 1}. {step}</li>)}</ol></div>
-      <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-200">CTA</p><p>{script?.cta ?? fallbackCta}</p></div>
+  return <section className="mt-8 rounded-lg border border-line bg-canvas p-4">
+    <p className="text-sm font-medium text-fg">Script draft</p>
+    <p className="mt-1 text-[13px] text-fg-3">Use this while recording, then edit it in your own voice</p>
+    <div className="mt-4 space-y-4 text-sm leading-6 text-fg-2">
+      <div><p className="text-xs font-medium text-accent-ink">Hook</p><p>{script?.hook ?? fallbackHook}</p></div>
+      {script?.description && <div><p className="text-xs font-medium text-accent-ink">Description</p><p className="whitespace-pre-line">{script.description}</p></div>}
+      <div><p className="text-xs font-medium text-accent-ink">Talking points</p><ol className="mt-1 space-y-1">{(script?.outline ?? project.outline ?? []).map((step, index) => <li key={step}>{index + 1}. {step}</li>)}</ol></div>
+      <div><p className="text-xs font-medium text-accent-ink">CTA</p><p>{script?.cta ?? fallbackCta}</p></div>
     </div>
   </section>
 }

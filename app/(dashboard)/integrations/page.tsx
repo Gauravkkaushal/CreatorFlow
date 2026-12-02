@@ -9,14 +9,13 @@ import {
   Settings,
   Clock,
   Shield,
-  Zap,
   Info,
   ChevronDown,
-  ExternalLink,
 } from 'lucide-react'
 import { Youtube } from '@/components/icons/youtube'
 import { DEMO_CHANNEL, isClientDemoMode } from '@/lib/demo-mode'
-import { formatRelativeTime } from '@/lib/utils'
+import { formatRelativeTime, getInitials, formatNumber } from '@/lib/utils'
+import { PageHeader } from '@/components/ui/page-header'
 
 type SyncFrequency = '1h' | '6h' | '12h' | '24h' | 'manual'
 
@@ -41,10 +40,10 @@ const INTEGRATIONS = [
   {
     id: 'youtube',
     name: 'YouTube Data API',
-    description: 'Sync your channel, videos, and comments for AI analysis.',
+    description: 'Reads your channel, videos and comments for the audience analysis',
     icon: Youtube,
-    color: 'text-red-600',
-    bg: 'bg-red-50',
+    color: 'text-negative',
+    bg: 'bg-negative-soft',
     status: 'demo' as const,
     scopes: ['Read channel info', 'Fetch recent videos', 'Access comments'],
   },
@@ -142,48 +141,33 @@ export default function IntegrationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-violet-300">Channel connection</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">Connect the tools behind your content.</h1>
-          <p className="text-sm text-slate-500 mt-1">Connect and manage your YouTube channel and API keys</p>
-        </div>
-        <span
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-medium ${
-            isDemo
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
-              : 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
-          }`}
-        >
-          {isDemo ? (
-            <>
-              <Info className="w-3.5 h-3.5" /> Demo Mode Active
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Live Mode Active
-            </>
-          )}
-        </span>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Channel connection"
+        description="Your YouTube channel, sync settings and API keys"
+        actions={
+          <span className="tag">
+            <span className={`h-1.5 w-1.5 rounded-full ${isDemo ? 'bg-caution' : 'bg-positive'}`} />
+            {isDemo ? 'Demo mode' : 'Live mode'}
+          </span>
+        }
+      />
 
       {/* Mode notice */}
       {isDemo ? (
-        <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
-          <Info className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+        <div className="flex items-start gap-3 rounded-xl border border-caution/25 bg-caution-soft p-4">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-caution" strokeWidth={1.5} />
           <div>
-            <p className="text-sm font-semibold text-amber-800">Running in Demo Mode</p>
-            <p className="text-xs text-amber-700 mt-0.5">
-              Using local mock data. Add your <code className="bg-amber-100 px-1 rounded">YOUTUBE_API_KEY</code>, <code className="bg-amber-100 px-1 rounded">GOOGLE_CLIENT_ID</code>, and{' '}
-              <code className="bg-amber-100 px-1 rounded">GEMINI_API_KEY</code> in <code className="bg-amber-100 px-1 rounded">.env</code> to connect real data.
+            <p className="text-sm font-medium text-fg">You are using sample data</p>
+            <p className="mt-1 text-[13px] leading-5 text-fg-2">
+              Add your <code className="bg-caution-soft px-1 rounded">YOUTUBE_API_KEY</code>, <code className="bg-caution-soft px-1 rounded">GOOGLE_CLIENT_ID</code>, and{' '}
+              <code className="bg-caution-soft px-1 rounded">GEMINI_API_KEY</code> in <code className="bg-caution-soft px-1 rounded">.env</code> to connect your real channel.
             </p>
-            <button onClick={() => setShowSetupGuide((value) => !value)} className="inline-flex items-center gap-1 mt-1.5 text-xs font-medium text-amber-700 hover:text-amber-900">
-              View setup guide <ExternalLink className="w-3 h-3" />
+            <button onClick={() => setShowSetupGuide((value) => !value)} className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg">
+              {showSetupGuide ? 'Hide setup steps' : 'Show setup steps'}
             </button>
             {showSetupGuide && (
-              <ol className="mt-3 list-decimal space-y-1 pl-4 text-xs leading-5 text-amber-800">
+              <ol className="mt-3 list-decimal space-y-1 pl-4 text-[13px] leading-5 text-fg-2">
                 <li>Create credentials in Google Cloud Console.</li>
                 <li>Add the required values to <code>.env</code>.</li>
                 <li>Restart the app, then sign in with Google.</li>
@@ -192,11 +176,11 @@ export default function IntegrationsPage() {
           </div>
         </div>
       ) : (
-        <div className="flex items-start gap-3 p-4 bg-emerald-950/20 border border-emerald-500/20 rounded-xl text-emerald-300">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+        <div className="flex items-start gap-3 rounded-xl border border-positive/25 bg-positive-soft p-4">
+          <CheckCircle2 className="w-4 h-4 text-positive mt-0.5 shrink-0" strokeWidth={1.5} />
           <div className="flex-1">
-            <p className="text-sm font-semibold text-emerald-200">Live Mode Enabled</p>
-            <p className="text-xs text-emerald-400/80 mt-0.5">
+            <p className="text-sm font-medium text-fg">Live mode is on</p>
+            <p className="mt-1 text-[13px] leading-5 text-fg-2">
               Live authentication and YouTube API access are enabled. Connect your YouTube channel via Google OAuth or paste your Channel ID below.
             </p>
           </div>
@@ -204,9 +188,9 @@ export default function IntegrationsPage() {
       )}
 
       {/* Connected Channel */}
-      <div className="bg-[#151b2e] border border-white/8 rounded-2xl shadow-xl shadow-black/10 overflow-hidden">
-        <div className="flex items-center justify-between p-5 border-b border-slate-100/10">
-          <h2 className="text-base font-semibold text-white">Connected Channel</h2>
+      <div className="surface overflow-hidden">
+        <div className="flex items-center justify-between p-5 border-b border-line">
+          <h2 className="text-base font-medium text-fg">Connected channel</h2>
         </div>
         <div className="p-5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -214,134 +198,127 @@ export default function IntegrationsPage() {
               <img
                 src={channel.thumbnailUrl}
                 alt={channel.channelTitle}
-                className="w-14 h-14 rounded-full border border-white/10"
+                className="w-14 h-14 rounded-full border border-line"
               />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-red-600/20 border border-red-500/30 flex items-center justify-center text-red-400 font-bold">
-                YT
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-raised text-sm font-medium text-fg">
+                {getInitials(channel.channelTitle)}
               </div>
             )}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-white">{channel.channelTitle}</h3>
-                <span
-                  className={`badge ${
-                    isDemo ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100/10 text-emerald-400 border border-emerald-500/20'
-                  }`}
-                >
-                  {isDemo ? 'Demo' : 'Live'}
-                </span>
+                <h3 className="text-base font-medium text-fg">{channel.channelTitle}</h3>
+                {isDemo && <span className="tag">Demo</span>}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">{channel.channelId}</p>
-              <div className="flex flex-wrap items-center gap-4 mt-1">
+              <p className="meta mt-0.5">{channel.channelId}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-4 text-[13px] text-fg-2">
                 {channel.subscriberCount !== undefined && (
-                  <span className="text-xs text-slate-400">
-                    {channel.subscriberCount >= 1000
-                      ? `${(channel.subscriberCount / 1000).toFixed(1)}K`
-                      : channel.subscriberCount}{' '}
-                    subscribers
+                  <span>
+                    <span className="font-mono text-fg tabular-nums">{formatNumber(channel.subscriberCount)}</span> subscribers
                   </span>
                 )}
                 {channel.videoCount !== undefined && (
-                  <span className="text-xs text-slate-400">{channel.videoCount} videos</span>
+                  <span><span className="font-mono text-fg tabular-nums">{channel.videoCount}</span> videos</span>
                 )}
-                <span className="flex items-center gap-1 text-xs text-slate-400">
-                  <Clock className="w-3 h-3" /> Last sync {lastSync ? formatRelativeTime(lastSync) : 'just now'}
+                <span className="flex items-center gap-1 text-fg-3">
+                  <Clock className="w-3 h-3" strokeWidth={1.5} /> Last sync {lastSync ? formatRelativeTime(lastSync) : 'just now'}
                 </span>
               </div>
             </div>
             <div className="flex items-center gap-2">
               {syncSuccess && (
-                <span className="flex items-center gap-1 text-xs text-emerald-400 font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Synced!
+                <span className="flex items-center gap-1 text-xs text-positive font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Synced
                 </span>
               )}
               {syncError && (
-                <span className="flex items-center gap-1 text-xs text-red-400 font-medium">
-                  <AlertCircle className="w-3.5 h-3.5" /> {syncError}
+                <span className="flex items-center gap-1 text-xs text-negative font-medium">
+                  <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> {syncError}
                 </span>
               )}
               <button
                 onClick={handleSync}
                 disabled={syncing}
-                className="inline-flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+                className="btn btn-secondary btn-sm"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                {syncing ? 'Syncing…' : 'Sync Now'}
+                <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+                {syncing ? 'Syncing' : 'Sync now'}
               </button>
             </div>
           </div>
 
           {/* Connect by Channel ID form */}
           {!isDemo && (
-            <form onSubmit={handleConnectChannel} className="mt-5 pt-4 border-t border-white/5 flex flex-col sm:flex-row gap-2">
+            <form onSubmit={handleConnectChannel} className="mt-5 pt-4 border-t border-line flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
-                placeholder="Or connect by Channel ID (e.g. UC_x5XG1OV2P6uZZ5FSM9Ttw)"
+                aria-label="Channel ID"
+                placeholder="Or connect by channel ID, like UC_x5XG1OV2P6uZZ5FSM9Ttw"
                 value={customChannelId}
                 onChange={(e) => setCustomChannelId(e.target.value)}
-                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="field flex-1"
               />
               <button
                 type="submit"
                 disabled={connectingManual || !customChannelId.trim()}
-                className="px-3 py-1.5 bg-white/10 hover:bg-white/15 disabled:opacity-50 text-xs font-medium text-white rounded-lg transition-colors"
+                className="btn btn-secondary"
               >
-                {connectingManual ? 'Connecting…' : 'Switch Channel'}
+                {connectingManual ? 'Connecting' : 'Switch channel'}
               </button>
             </form>
           )}
 
           {/* Sync progress */}
           {syncing && (
-            <div className="mt-4 space-y-2 p-3 bg-indigo-500/10 rounded-lg border border-indigo-500/20">
-              <p className="text-xs font-medium text-indigo-300">Syncing channel data with YouTube…</p>
-              <div className="h-1.5 bg-indigo-950 rounded-full overflow-hidden">
-                <div className="h-1.5 bg-indigo-500 rounded-full animate-pulse" style={{ width: '60%' }} />
+            <div role="status" className="mt-4 space-y-2 rounded-lg border border-line bg-canvas p-3">
+              <p className="text-[13px] text-fg">Syncing channel data with YouTube</p>
+              <div className="h-1 overflow-hidden rounded-full bg-raised">
+                <div className="h-full w-3/5 rounded-full bg-fg-2" />
               </div>
-              <p className="text-[10px] text-indigo-400">Fetching latest videos and audience comments</p>
+              <p className="text-xs text-fg-3">Fetching your latest videos and comments</p>
             </div>
           )}
         </div>
       </div>
 
       {/* Sync Settings */}
-      <div className="bg-[#151b2e] border border-white/8 rounded-2xl shadow-xl shadow-black/10 overflow-hidden">
-        <div className="p-5 border-b border-slate-100">
-          <h2 className="text-base font-semibold text-white">Sync Settings</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Control how often your channel data is refreshed</p>
+      <div className="surface overflow-hidden">
+        <div className="p-5 border-b border-line">
+          <h2 className="text-base font-medium text-fg">Sync settings</h2>
+          <p className="mt-0.5 text-[13px] text-fg-3">How often channel data refreshes</p>
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-2">Sync Frequency</label>
+            <label htmlFor="sync-frequency" className="label">Sync frequency</label>
             <div className="relative">
               <select
                 value={syncFrequency}
                 onChange={(e) => setSyncFrequency(e.target.value as SyncFrequency)}
-                className="w-full appearance-none pl-3 pr-8 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 bg-white"
+                id="sync-frequency"
+                className="field appearance-none pr-8"
               >
                 {(Object.entries(SYNC_FREQUENCY_LABELS) as [SyncFrequency, string][]).map(([val, label]) => (
                   <option key={val} value={val}>{label}</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-3 pointer-events-none" />
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="divide-y divide-line rounded-lg border border-line">
             {[
-              { label: 'Auto-analyze new video comments', sub: 'Trigger AI analysis when new comments are detected', enabled: true },
-              { label: 'Sync video performance stats', sub: 'Keep view counts and engagement metrics up to date', enabled: true },
-              { label: 'Email summary reports', sub: 'Weekly digest of new audience topics and content ideas', enabled: false },
+              { label: 'Analyze new comments automatically', sub: 'Runs the audience analysis when new comments arrive', enabled: true },
+              { label: 'Sync video stats', sub: 'Keeps views and engagement up to date', enabled: true },
+              { label: 'Weekly email summary', sub: 'New audience topics and video ideas, once a week', enabled: false },
             ].map((setting) => (
-              <div key={setting.label} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+              <div key={setting.label} className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
-                  <p className="text-xs font-medium text-slate-700">{setting.label}</p>
-                  <p className="text-[10px] text-slate-400">{setting.sub}</p>
+                  <p className="text-sm text-fg">{setting.label}</p>
+                  <p className="mt-0.5 text-[13px] text-fg-3">{setting.sub}</p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" defaultChecked={setting.enabled} className="sr-only peer" />
-                  <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600" />
+                  <input type="checkbox" defaultChecked={setting.enabled} aria-label={setting.label} className="sr-only peer" />
+                  <div className="relative h-5 w-9 rounded-full bg-hover transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-ink after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-fg after:transition-transform after:content-[''] peer-checked:after:translate-x-4" />
                 </label>
               </div>
             ))}
@@ -350,40 +327,35 @@ export default function IntegrationsPage() {
       </div>
 
       {/* API Integrations list */}
-      <div className="bg-[#151b2e] border border-white/8 rounded-2xl shadow-xl shadow-black/10 overflow-hidden">
-        <div className="p-5 border-b border-slate-100">
-          <h2 className="text-base font-semibold text-white">API Connections</h2>
+      <div className="surface overflow-hidden">
+        <div className="p-5 border-b border-line">
+          <h2 className="text-base font-medium text-fg">API connections</h2>
         </div>
-        <div className="divide-y divide-slate-50">
+        <div className="divide-y divide-line">
           {INTEGRATIONS.map((integration) => (
             <div key={integration.id} className="flex items-start gap-4 p-5">
-              <div className={`w-11 h-11 ${integration.bg} rounded-xl flex items-center justify-center shrink-0`}>
-                <integration.icon className={`w-6 h-6 ${integration.color}`} />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-raised">
+                <integration.icon className="h-5 w-5 text-fg-2" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-semibold text-white">{integration.name}</h3>
-                  {connected.includes(integration.id) ? (
-                    <span className="badge bg-green-100 text-green-700"><CheckCircle2 className="w-2.5 h-2.5" /> Connected</span>
-                  ) : integration.status === 'demo' ? (
-                    <span className="badge bg-amber-100 text-amber-700">Demo Mode</span>
-                  ) : (
-                    <span className="badge bg-green-100 text-green-700">
-                      <CheckCircle2 className="w-2.5 h-2.5" /> Connected
-                    </span>
-                  )}
+                  <h3 className="text-sm font-medium text-fg">{integration.name}</h3>
+                  <span className="tag">
+                    <span className={`h-1.5 w-1.5 rounded-full ${connected.includes(integration.id) ? 'bg-positive' : 'bg-fg-3'}`} />
+                    {connected.includes(integration.id) ? 'Connected' : 'Not connected'}
+                  </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">{integration.description}</p>
+                <p className="mt-1 text-[13px] text-fg-2">{integration.description}</p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {integration.scopes.map((scope) => (
-                    <span key={scope} className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] rounded-md">
-                      <Shield className="w-2 h-2" /> {scope}
+                    <span key={scope} className="tag">
+                      <Shield className="h-3 w-3 text-fg-3" strokeWidth={1.5} /> {scope}
                     </span>
                   ))}
                 </div>
               </div>
-              <button onClick={() => setConnected((current) => current.includes(integration.id) ? current.filter((id) => id !== integration.id) : [...current, integration.id])} className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:border-indigo-300 text-sm text-slate-600 hover:text-indigo-700 rounded-lg transition-colors">
-                <Link2 className="w-3.5 h-3.5" /> {connected.includes(integration.id) ? 'Disconnect' : 'Connect'}
+              <button onClick={() => setConnected((current) => current.includes(integration.id) ? current.filter((id) => id !== integration.id) : [...current, integration.id])} className="btn btn-secondary btn-sm shrink-0">
+                <Link2 className="w-3.5 h-3.5" strokeWidth={1.5} /> {connected.includes(integration.id) ? 'Disconnect' : 'Connect'}
               </button>
             </div>
           ))}
@@ -391,12 +363,12 @@ export default function IntegrationsPage() {
       </div>
 
       {/* Environment variables guide */}
-      <div className="bg-slate-900 border border-slate-700 rounded-xl p-5 text-sm">
+      <div className="surface p-5 text-sm">
         <div className="flex items-center gap-2 mb-3">
-          <Settings className="w-4 h-4 text-indigo-400" />
-          <h3 className="text-sm font-semibold text-white">Required Environment Variables</h3>
+          <Settings className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
+          <h3 className="text-sm font-medium text-fg">Required environment variables</h3>
         </div>
-        <div className="space-y-2 font-mono text-xs">
+        <div className="divide-y divide-line font-mono text-xs">
           {[
             { key: 'YOUTUBE_API_KEY', desc: 'Google Cloud Console → APIs & Services', required: true },
             { key: 'GEMINI_API_KEY', desc: 'Google AI Studio → API Keys', required: true },
@@ -405,10 +377,10 @@ export default function IntegrationsPage() {
             { key: 'GOOGLE_CLIENT_SECRET', desc: 'Google OAuth 2.0 credentials', required: false },
             { key: 'NEXTAUTH_SECRET', desc: 'Random string for session encryption', required: false },
           ].map(({ key, desc, required }) => (
-            <div key={key} className="flex items-center gap-3">
-              <code className="text-indigo-400">{key}</code>
-              <span className="text-slate-500 flex-1"># {desc}</span>
-              {required && <span className="text-xs text-red-400 font-sans">required</span>}
+            <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2">
+              <code className="text-fg">{key}</code>
+              <span className="flex-1 text-fg-3"># {desc}</span>
+              {required && <span className="font-sans text-xs text-fg-2">Required</span>}
             </div>
           ))}
         </div>

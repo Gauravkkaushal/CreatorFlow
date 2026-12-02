@@ -1,547 +1,168 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* ============================================================
-   CreatorFlow AI — Design System
-   Light theme with indigo/violet accents, navy text, off-white bg
+   CreatorFlow design tokens
+   Graphite neutrals for every surface, YouTube red as the one
+   accent. Colors are exposed as Tailwind utilities through @theme,
+   e.g. bg-page, bg-card, text-fg-2, border-line, text-accent-ink.
    ============================================================ */
 
-@layer base {
-  :root {
-    /* Background */
-    --background: 15 15 15;
-    --background-subtle: 24 24 24;
-    --surface: 33 33 33;
-    --surface-hover: 47 47 47;
-    
-    /* Foreground / Text */
-    --foreground: 241 241 241;
-    --foreground-muted: 170 170 170;
-    --foreground-subtle: 113 113 113;
-    
-    /* Primary — Indigo */
-    --primary: 255 0 51;
-    --primary-dark: 204 0 41;
-    --primary-light: 255 102 128;
-    --primary-foreground: 255 255 255;
-    
-    /* Secondary — Violet */
-    --secondary: 255 0 51;
-    --secondary-dark: 204 0 41;
-    --secondary-foreground: 255 255 255;
-    
-    /* Accent — Purple */
-    --accent: 255 45 85;
-    --accent-foreground: 255 255 255;
-    
-    /* Semantic */
-    --success: 34 197 94;           /* green-500 */
-    --success-bg: 240 253 244;
-    --warning: 234 179 8;           /* yellow-500 */
-    --warning-bg: 254 252 232;
-    --error: 239 68 68;             /* red-500 */
-    --error-bg: 254 242 242;
-    --info: 255 0 51;
-    --info-bg: 54 21 25;
-    
-    /* Border */
-    --border: 62 62 62;
-    --border-subtle: 42 42 42;
-    --border-strong: 82 82 82;
-    
-    /* Card */
-    --card: 33 33 33;
-    --card-foreground: 241 241 241;
-    
-    /* Popover */
-    --popover: 33 33 33;
-    --popover-foreground: 241 241 241;
-    
-    /* Muted */
-    --muted: 42 42 42;
-    --muted-foreground: 170 170 170;
-    
-    /* Input */
-    --input: 62 62 62;
-    --ring: 255 0 51;
-    
-    /* Sidebar */
-    --sidebar: 15 15 15;
-    --sidebar-foreground: 241 241 241;
-    --sidebar-border: 62 62 62;
-    --sidebar-accent: 46 46 46;
-    --sidebar-accent-foreground: 255 255 255;
-    
-    /* Radius */
-    --radius: 0.75rem;
-    --radius-sm: 0.5rem;
-    --radius-lg: 1rem;
-    --radius-xl: 1.25rem;
-    
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
-    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.08);
-    
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, rgb(255 0 51), rgb(204 0 41));
-    --gradient-hero: linear-gradient(135deg, rgb(15 15 15), rgb(24 24 24));
-    --gradient-card: linear-gradient(145deg, rgb(33 33 33), rgb(24 24 24));
-  }
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Surfaces, deepest to highest */
+  --color-canvas: #0f0f10;
+  --color-page: #141415;
+  --color-card: #19191b;
+  --color-raised: #232325;
+  --color-hover: #2a2a2d;
+
+  /* Text roles */
+  --color-fg: #ededed;
+  --color-fg-2: #a1a1a6;
+  --color-fg-3: #85858b;
+
+  /* Hairlines: primary text at low opacity */
+  --color-line: rgb(237 237 237 / 0.08);
+  --color-line-strong: rgb(237 237 237 / 0.14);
+
+  /* Accent: YouTube red, darkened so white text passes 4.5:1 */
+  --color-accent: #e5002e;
+  --color-accent-hover: #c70028;
+  --color-accent-ink: #ff5c74;
+  --color-accent-soft: rgb(229 0 46 / 0.12);
+
+  /* Semantic, toned to sit in the ramp */
+  --color-positive: #4cc38a;
+  --color-positive-soft: rgb(76 195 138 / 0.12);
+  --color-negative: #e5484d;
+  --color-negative-soft: rgb(229 72 77 / 0.12);
+  --color-caution: #e0a43a;
+  --color-caution-soft: rgb(224 164 58 / 0.12);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   * {
-    border-color: rgb(var(--border));
-    box-sizing: border-box;
+    border-color: var(--color-line);
   }
-  
+
   html {
-    scroll-behavior: smooth;
+    color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  
+
   body {
-    background-color: rgb(var(--background));
-    color: rgb(var(--foreground));
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background-color: var(--color-page);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+
+  h1, h2, h3, h4 {
+    font-weight: 500;
   }
-  
-  /* Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+
+  ::selection {
+    background: rgb(229 0 46 / 0.35);
   }
-  
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    background: rgb(var(--border-strong));
-    border-radius: 3px;
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgb(var(--foreground-subtle));
-  }
-  
-  /* Focus */
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-raised); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-hover); }
+
   :focus-visible {
-    outline: 2px solid rgb(var(--primary));
+    outline: 2px solid var(--color-accent-ink);
     outline-offset: 2px;
+  }
+
+  input, textarea, select {
+    color: var(--color-fg);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--color-fg-3);
+  }
+
+  option {
+    background: var(--color-card);
+    color: var(--color-fg);
   }
 }
 
 @layer components {
-  /* Card */
-  .cf-card {
-    @apply bg-white border border-slate-200 rounded-xl shadow-sm;
+  /* Surfaces */
+  .surface {
+    @apply rounded-xl border border-line bg-card;
   }
-  
-  /* Gradient text */
-  .gradient-text {
-    background: var(--gradient-primary);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+
+  /* Buttons share one radius and one motion */
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 ease-out-soft active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
   }
-  
-  /* Primary gradient bg */
-  .gradient-bg {
-    background: var(--gradient-primary);
+  .btn-sm {
+    @apply h-8 gap-1.5 px-3 text-[13px];
   }
-  
-  /* Glass effect */
-  .glass {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.5);
+  .btn-primary {
+    @apply bg-accent text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-accent-hover;
   }
-  
-  /* Stat card */
-  .stat-card {
-    @apply bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200;
+  .btn-secondary {
+    @apply border border-line bg-raised text-fg hover:bg-hover;
   }
-  
-  /* Sidebar nav item */
-  .nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 text-sm font-medium transition-all duration-150 cursor-pointer;
+  .btn-ghost {
+    @apply text-fg-2 hover:bg-raised hover:text-fg;
   }
-  
-  .nav-item:hover {
-    @apply bg-indigo-50 text-indigo-700;
+
+  /* Form fields */
+  .field {
+    @apply h-9 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg transition-[border-color] duration-150 outline-none placeholder:text-fg-3 focus:border-accent-ink/60;
   }
-  
-  .nav-item.active {
-    @apply bg-indigo-50 text-indigo-700 font-semibold;
+  textarea.field {
+    @apply h-auto py-2 leading-5;
   }
-  
-  /* Badge */
-  .badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  .label {
+    @apply mb-1.5 block text-[13px] text-fg-2;
   }
-  
-  .badge-indigo {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700;
+
+  /* Quiet tag for status and counts */
+  .tag {
+    @apply inline-flex h-6 items-center gap-1 rounded-md border border-line bg-raised px-2 text-xs text-fg-2;
   }
-  
-  .badge-violet {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700;
+
+  /* The signature: mono "timecode" meta for counts, dates and scores */
+  .meta {
+    @apply font-mono text-xs text-fg-3 tabular-nums;
   }
-  
-  .badge-green {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700;
+
+  /* Kanban (content planner) */
+  .kanban-column {
+    @apply rounded-xl border border-line bg-canvas;
   }
-  
-  .badge-yellow {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700;
+  .kanban-column-active {
+    @apply border-accent-ink/50 bg-accent-soft;
   }
-  
-  .badge-red {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700;
+  .kanban-card {
+    @apply cursor-grab border-line bg-card transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised active:cursor-grabbing;
   }
-  
-  .badge-slate {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600;
+  .kanban-card-dragging {
+    @apply opacity-50;
   }
-  
-  /* Demo mode banner */
-  .demo-banner {
-    @apply flex items-center gap-2 px-4 py-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm font-medium;
-  }
-  
-  /* Animation classes */
-  .animate-fade-in {
-    animation: fadeIn 0.3s ease-out;
-  }
-  
-  .animate-slide-up {
-    animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  
-  .animate-slide-in-right {
-    animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The one page entrance */
+  .page-enter {
+    animation: page-enter 360ms var(--ease-out-soft) both;
   }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.skeleton {
-  background: linear-gradient(
-    90deg,
-    rgb(var(--border-subtle)) 0%,
-    rgb(var(--surface)) 50%,
-    rgb(var(--border-subtle)) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
-/* ============================================================
-   Creator workspace theme bridge
-   Older dashboard screens use light Tailwind utilities. Scope these
-   replacements to the workspace so public/auth pages remain unchanged.
-   ============================================================ */
-.creator-workspace {
-  color: #e2e8f0;
-  color-scheme: dark;
-}
-
-.creator-workspace .bg-white {
-  background-color: #212121 !important;
-}
-
-.creator-workspace .bg-slate-50,
-.creator-workspace .bg-slate-50\/50,
-.creator-workspace .bg-slate-100 {
-  background-color: #181818 !important;
-}
-
-.creator-workspace .bg-slate-200 {
-  background-color: #27314d !important;
-}
-
-.creator-workspace .border-slate-100,
-.creator-workspace .border-slate-200,
-.creator-workspace .border-slate-300 {
-  border-color: rgb(255 255 255 / 0.09) !important;
-}
-
-.creator-workspace .divide-slate-50 > :not(:last-child),
-.creator-workspace .divide-slate-100 > :not(:last-child) {
-  border-color: rgb(255 255 255 / 0.07) !important;
-}
-
-.creator-workspace .text-slate-900,
-.creator-workspace .text-slate-800,
-.creator-workspace .text-slate-700 {
-  color: #f8fafc !important;
-}
-
-.creator-workspace .text-slate-600 {
-  color: #cbd5e1 !important;
-}
-
-.creator-workspace .text-slate-500 {
-  color: #94a3b8 !important;
-}
-
-.creator-workspace .text-slate-400 {
-  color: #7785a0 !important;
-}
-
-.creator-workspace .text-slate-300 {
-  color: #cbd5e1 !important;
-}
-
-.creator-workspace .hover\:bg-slate-50:hover,
-.creator-workspace .hover\:bg-slate-100:hover,
-.creator-workspace .hover\:bg-slate-200:hover {
-  background-color: rgb(255 255 255 / 0.06) !important;
-}
-
-.creator-workspace .hover\:border-indigo-200:hover,
-.creator-workspace .hover\:border-indigo-300:hover {
-  border-color: rgb(167 139 250 / 0.55) !important;
-}
-
-.creator-workspace input,
-.creator-workspace textarea,
-.creator-workspace select {
-  background-color: #0f0f0f !important;
-  border-color: rgb(255 255 255 / 0.12) !important;
-  color: #f8fafc !important;
-}
-
-.creator-workspace input::placeholder,
-.creator-workspace textarea::placeholder {
-  color: #64748b !important;
-}
-
-.creator-workspace option {
-  background: #212121;
-  color: #f8fafc;
-}
-
-.creator-workspace .shadow-sm,
-.creator-workspace .shadow-md {
-  box-shadow: 0 14px 28px rgb(0 0 0 / 0.14) !important;
-}
-
-.creator-workspace .bg-indigo-50,
-.creator-workspace .bg-violet-50,
-.creator-workspace .bg-blue-50 {
-  background-color: rgb(124 58 237 / 0.13) !important;
-}
-
-.creator-workspace .bg-amber-50 {
-  background-color: rgb(245 158 11 / 0.1) !important;
-}
-
-.creator-workspace .bg-green-50 {
-  background-color: rgb(34 197 94 / 0.1) !important;
-}
-
-/* Restrained creator-studio surfaces */
-.creator-workspace {
-  background: #0f0f0f;
-}
-
-.creator-orb {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(110px);
-  opacity: 0.24;
-}
-
-.creator-orb-primary {
-  top: -15rem;
-  right: -12rem;
-  height: 32rem;
-  width: 32rem;
-  background: #ff0033;
-}
-
-.creator-orb-secondary {
-  bottom: -19rem;
-  left: 26%;
-  height: 29rem;
-  width: 29rem;
-  background: #3a090f;
-}
-
-.creator-main {
-  background: #0f0f0f;
-}
-
-.dashboard-shell-content {
-  transition: margin-left 300ms ease;
-}
-
-@media (min-width: 768px) {
-  .creator-sidebar-collapsed .dashboard-shell-content {
-    margin-left: 76px !important;
-  }
-}
-
-.creator-workspace [class*="bg-[#151b2e]"],
-.creator-workspace [class*="bg-[#10162a]"] {
-  background: rgb(33 33 33 / 0.95) !important;
-  border-color: rgb(255 255 255 / 0.1) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 12px 30px rgb(2 6 23 / 0.2) !important;
-}
-
-.creator-workspace .rounded-2xl.border,
-.creator-workspace .rounded-xl.border {
-  border-color: rgb(255 255 255 / 0.12) !important;
-}
-
-.creator-workspace .kanban-column {
-  background: rgb(21 28 48 / 0.7) !important;
-  border: 1px solid rgb(255 255 255 / 0.1) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
-}
-
-.creator-workspace .kanban-column-active {
-  border-color: rgb(255 0 51 / 0.65) !important;
-  background: linear-gradient(180deg, rgb(255 0 51 / 0.14), rgb(255 255 255 / 0.025)) !important;
-}
-
-.creator-workspace .kanban-card {
-  cursor: grab;
-  background: rgb(28 36 59 / 0.9) !important;
-  border-color: rgb(255 255 255 / 0.1) !important;
-  box-shadow: 0 8px 18px rgb(2 6 23 / 0.16) !important;
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-}
-
-.creator-workspace .kanban-card:hover {
-  transform: translateY(-2px);
-  border-color: rgb(255 0 51 / 0.45) !important;
-  box-shadow: 0 14px 28px rgb(2 6 23 / 0.26) !important;
-}
-
-.creator-workspace .kanban-card:active {
-  cursor: grabbing;
-}
-
-.creator-workspace .kanban-card-dragging {
-  opacity: 0.45;
-  transform: rotate(2deg) scale(0.98);
-}
-
-.creator-page-enter {
-  animation: creator-page-enter 280ms ease-out both;
-}
-
-@keyframes creator-page-enter {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; }
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .creator-page-enter { animation: none; }
-  .creator-workspace .kanban-card { transition: none; }
+  .page-enter { animation: none; }
+  *, *::before, *::after { transition-duration: 0ms !important; }
 }
-
-/* YouTube Studio palette bridge for older utility-first screens. */
-.creator-workspace .bg-indigo-50,
-.creator-workspace .bg-indigo-100,
-.creator-workspace .bg-violet-50,
-.creator-workspace .bg-violet-100,
-.creator-workspace .bg-blue-50,
-.creator-workspace .bg-blue-100 {
-  background-color: rgb(255 0 51 / 0.12) !important;
-}
-
-.creator-workspace .bg-indigo-500,
-.creator-workspace .bg-indigo-600,
-.creator-workspace .bg-violet-500,
-.creator-workspace .bg-violet-600,
-.creator-workspace .bg-blue-600 {
-  background-color: #ff0033 !important;
-}
-
-.creator-workspace .hover\:bg-indigo-700:hover,
-.creator-workspace .hover\:bg-indigo-600:hover,
-.creator-workspace .hover\:bg-violet-400:hover,
-.creator-workspace .hover\:bg-violet-500:hover,
-.creator-workspace .hover\:bg-blue-100:hover {
-  background-color: #cc0029 !important;
-}
-
-.creator-workspace .text-indigo-400,
-.creator-workspace .text-indigo-500,
-.creator-workspace .text-indigo-600,
-.creator-workspace .text-indigo-700,
-.creator-workspace .text-indigo-800,
-.creator-workspace .text-violet-200,
-.creator-workspace .text-violet-300,
-.creator-workspace .text-violet-600,
-.creator-workspace .text-violet-700,
-.creator-workspace .text-blue-500,
-.creator-workspace .text-blue-600,
-.creator-workspace .text-blue-700 {
-  color: #ff6b82 !important;
-}
-
-.creator-workspace .border-indigo-100,
-.creator-workspace .border-indigo-200,
-.creator-workspace .border-indigo-300,
-.creator-workspace .border-indigo-500,
-.creator-workspace .border-violet-400,
-.creator-workspace .border-violet-500,
-.creator-workspace .border-blue-100 {
-  border-color: rgb(255 0 51 / 0.45) !important;
-}
-
-.creator-workspace .focus\:border-indigo-400:focus,
-.creator-workspace .focus\:ring-indigo-500\/30:focus {
-  border-color: #ff0033 !important;
-  --tw-ring-color: rgb(255 0 51 / 0.3) !important;
-}
-
-.creator-workspace .accent-indigo-600 { accent-color: #ff0033 !important; }
-.creator-workspace .from-indigo-500,
-.creator-workspace .from-violet-500,
-.creator-workspace .from-sky-500 { --tw-gradient-from: #ff0033 var(--tw-gradient-from-position) !important; }
-.creator-workspace .via-indigo-700,
-.creator-workspace .via-violet-600,
-.creator-workspace .via-fuchsia-600 { --tw-gradient-via: #9b001e var(--tw-gradient-via-position) !important; }
-.creator-workspace .to-violet-950,
-.creator-workspace .to-violet-900,
-.creator-workspace .to-fuchsia-950 { --tw-gradient-to: #260308 var(--tw-gradient-to-position) !important; }

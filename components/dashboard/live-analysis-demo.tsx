@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, LoaderCircle, MessageSquareText, Sparkles } from 'lucide-react'
+import { Check, LoaderCircle, ScanText } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 const steps = [
-  'Syncing sample comments from demo dataset',
-  'Simulating repeated questions and viewer pain points',
-  'Ranking sample opportunities by demand and engagement',
+  'Reading sample comments',
+  'Grouping repeated questions',
+  'Ranking topics by demand',
 ]
 
 export function LiveAnalysisDemo() {
@@ -30,63 +31,52 @@ export function LiveAnalysisDemo() {
 
   if (complete) {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-200">
-          <CheckCircle2 className="h-4 w-4" /> Demo simulation complete: 12 sample opportunities loaded
-        </div>
-        <Link href="/audience" className="text-sm font-semibold text-violet-300 transition hover:text-white">
-          View sample insights →
+      <div className="flex flex-wrap items-center gap-3 text-[13px]">
+        <span className="inline-flex items-center gap-1.5 text-fg-2">
+          <Check className="h-4 w-4 text-positive" strokeWidth={1.5} /> 12 sample topics ranked
+        </span>
+        <Link href="/audience" className="font-medium text-accent-ink transition-colors hover:text-fg">
+          View insights
         </Link>
-        <button onClick={start} className="text-xs font-medium text-slate-400 transition hover:text-white">
-          Run simulation again
+        <button onClick={start} className="text-fg-3 transition-colors hover:text-fg">
+          Run again
         </button>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-      <button
-        onClick={start}
-        disabled={running}
-        className="group inline-flex min-w-[220px] items-center justify-center gap-2 rounded-xl border border-violet-400/30 bg-violet-500 px-3 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-950/25 transition hover:bg-violet-400 disabled:cursor-wait disabled:bg-violet-500/80"
-      >
-        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/15">
-          <Sparkles className={`h-4 w-4 ${running ? 'animate-pulse' : ''}`} />
-        </span>
-        {running ? 'Simulating analysis…' : 'Simulate audience analysis'}
-        <span className="rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-violet-200">
-          Demo
-        </span>
+    <div className="relative">
+      <button onClick={start} disabled={running} className="btn btn-secondary">
+        {running ? <LoaderCircle className="h-4 w-4 animate-spin text-fg-2" strokeWidth={1.5} /> : <ScanText className="h-4 w-4 text-fg-2" strokeWidth={1.5} />}
+        {running ? 'Analyzing sample comments' : 'Run sample analysis'}
       </button>
 
       {running && (
-        <div className="rounded-xl border border-white/10 bg-[#151b2e]/90 px-4 py-3 shadow-xl shadow-black/20">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-            <LoaderCircle className="h-3.5 w-3.5 animate-spin text-violet-300" />
-            Analysis workflow simulation in progress
-          </div>
-          <div className="mt-2 space-y-1.5">
+        <div role="status" className="absolute right-0 top-11 z-10 w-72 rounded-xl border border-line-strong bg-card p-3 shadow-[0_12px_32px_rgb(0_0_0/0.4)]">
+          <ol className="space-y-1.5">
             {steps.map((step, index) => (
-              <p
+              <li
                 key={step}
-                className={`flex items-center gap-2 text-[11px] transition ${
-                  index < completedSteps
-                    ? 'text-emerald-300'
-                    : index === completedSteps
-                    ? 'text-slate-200'
-                    : 'text-slate-500'
-                }`}
-              >
-                {index < completedSteps ? (
-                  <CheckCircle2 className="h-3 w-3" />
-                ) : (
-                  <MessageSquareText className="h-3 w-3" />
+                className={cn(
+                  'flex items-center gap-2 text-[13px] transition-colors',
+                  index < completedSteps ? 'text-fg-2' : index === completedSteps ? 'text-fg' : 'text-fg-3'
                 )}
+              >
+                <span className="flex h-4 w-4 items-center justify-center">
+                  {index < completedSteps ? (
+                    <Check className="h-3.5 w-3.5 text-positive" strokeWidth={1.5} />
+                  ) : index === completedSteps ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                  ) : (
+                    <span className="h-1 w-1 rounded-full bg-fg-3" />
+                  )}
+                </span>
                 {step}
-              </p>
+              </li>
             ))}
-          </div>
+          </ol>
+          <p className="mt-2 border-t border-line pt-2 text-xs text-fg-3">Demo data, nothing leaves this page</p>
         </div>
       )}
     </div>

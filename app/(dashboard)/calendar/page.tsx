@@ -14,8 +14,10 @@ import {
 import { DEMO_CONTENT_IDEAS, isClientDemoMode } from '@/lib/demo-mode'
 import { useIdeas, useCreateIdea, useUpdateIdea } from '@/lib/use-ideas'
 
+import { cn, formatDate } from '@/lib/utils'
+import { PageHeader } from '@/components/ui/page-header'
+
 const isDemo = isClientDemoMode()
-import { formatDate } from '@/lib/utils'
 
 // ─── Calendar helpers ───────────────────────────────────────────────────────
 function getDaysInMonth(year: number, month: number) {
@@ -63,33 +65,33 @@ const INITIAL_EVENTS: Event[] = [
   {
     id: 'ev-1',
     title: 'JWT Auth Guide',
-    date: new Date('2026-10-20T00:00:00'),
+    date: new Date('2026-12-09T00:00:00'),
     type: 'video',
     status: 'scheduled',
-    color: '#6366f1',
+    color: '#a1a1a6',
   },
   {
     id: 'ev-2',
     title: 'Live Q&A Stream',
-    date: new Date('2026-10-26T00:00:00'),
+    date: new Date('2026-12-11T00:00:00'),
     type: 'livestream',
     status: 'scheduled',
-    color: '#3b82f6',
+    color: '#ff5c74',
   },
   {
     id: 'ev-3',
     title: 'RSC Quick Take',
-    date: new Date('2026-10-15T00:00:00'),
+    date: new Date('2026-11-30T00:00:00'),
     type: 'short',
     status: 'published',
-    color: '#8b5cf6',
+    color: '#85858b',
   },
 ]
 
 const TYPE_CONFIG = {
-  video: { icon: Video, color: '#6366f1', label: 'Video', bg: 'bg-indigo-100 text-indigo-700' },
-  livestream: { icon: Radio, color: '#3b82f6', label: 'Live Stream', bg: 'bg-blue-100 text-blue-700' },
-  short: { icon: Zap, color: '#8b5cf6', label: 'Short', bg: 'bg-violet-100 text-violet-700' },
+  video: { icon: Video, color: '#a1a1a6', label: 'Video', bg: '' },
+  livestream: { icon: Radio, color: '#ff5c74', label: 'Live stream', bg: '' },
+  short: { icon: Zap, color: '#85858b', label: 'Short', bg: '' },
 }
 
 export default function CalendarPage() {
@@ -217,16 +219,21 @@ export default function CalendarPage() {
     : `${MONTHS[currentMonth]} ${currentYear}`
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-9rem)] max-w-7xl flex-col gap-4 animate-fade-in">
-      <div className="flex shrink-0 justify-end">
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-xl border border-white/8 bg-white/[0.04] p-1">
+    <div className="flex h-[calc(100vh-7.5rem)] min-h-[640px] flex-col gap-6">
+      <PageHeader
+        className="shrink-0"
+        title="Publishing calendar"
+        description="Uploads and live streams, scheduled by day"
+        actions={
+        <>
+          <div className="flex h-9 rounded-lg border border-line bg-canvas p-0.5" role="group" aria-label="Calendar view">
             {(['month', 'week'] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => switchView(v)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors ${
-                  view === v ? 'bg-violet-500 text-white shadow-lg shadow-violet-950/30' : 'text-slate-400 hover:text-white'
+                aria-pressed={view === v}
+                className={`rounded-md px-3 text-[13px] capitalize transition-colors ${
+                  view === v ? 'bg-raised text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]' : 'text-fg-3 hover:text-fg'
                 }`}
               >
                 {v}
@@ -235,40 +242,41 @@ export default function CalendarPage() {
           </div>
           <button
             onClick={() => { setSelectedDate(today); setShowModal(true); setNewTitle(''); setNewType('video'); setSelectedEvent(null); setPickedIdeaId(null); createIdea.reset(); updateIdea.reset() }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors"
+            className="btn btn-primary"
           >
-            <Plus className="w-4 h-4" /> Schedule
+            <Plus className="w-4 h-4" strokeWidth={1.5} /> Schedule
           </button>
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {/* Calendar */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/8 bg-[#151b2e] shadow-xl shadow-black/20">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-card">
         {/* Month nav */}
-        <div className="flex items-center justify-between p-5 border-b border-white/8">
-          <button onClick={prevPeriod} className="p-2 hover:bg-white/5 rounded-lg transition-colors">
-            <ChevronLeft className="w-5 h-5 text-slate-300" />
+        <div className="flex h-14 items-center justify-between border-b border-line px-3">
+          <button onClick={prevPeriod} aria-label="Previous" className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-raised hover:text-fg">
+            <ChevronLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
           <div className="flex items-center gap-3">
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-medium text-fg">
               {calendarLabel}
             </h2>
             <button
               onClick={() => { const target = today ?? new Date(currentYear, currentMonth, 1); setCurrentYear(target.getFullYear()); setCurrentMonth(target.getMonth()); setWeekAnchor(target) }}
-              className="text-xs text-violet-300 hover:text-white font-medium"
+              className="btn btn-ghost h-7 px-2 text-xs"
             >
               Today
             </button>
           </div>
-          <button onClick={nextPeriod} className="p-2 hover:bg-white/5 rounded-lg transition-colors">
-            <ChevronRight className="w-5 h-5 text-slate-300" />
+          <button onClick={nextPeriod} aria-label="Next" className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-raised hover:text-fg">
+            <ChevronRight className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Day headers */}
-        <div className="grid grid-cols-7 border-b border-white/8 bg-[#10162a]">
+        <div className="grid grid-cols-7 border-b border-line bg-card">
           {DAYS.map((d) => (
-            <div key={d} className="py-3 text-center text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <div key={d} className="meta py-2 text-center">
               {d}
             </div>
           ))}
@@ -277,7 +285,7 @@ export default function CalendarPage() {
         {/* Calendar grid */}
         <div className="grid min-h-0 flex-1 grid-cols-7" style={{ gridTemplateRows: `repeat(${Math.ceil(calendarCells.length / 7)}, minmax(0, 1fr))` }}>
           {calendarCells.map((date, index) => {
-            if (!date) return <div key={`empty-${index}`} className="min-h-0 border-b border-r border-white/5 bg-black/10" />
+            if (!date) return <div key={`empty-${index}`} className="min-h-0 border-b border-r border-line bg-canvas/60" />
             const dayEvents = getEventsForDate(date)
             const isTd = isToday(date)
 
@@ -285,12 +293,12 @@ export default function CalendarPage() {
               <div
                 key={date.toISOString()}
                 onClick={() => { setSelectedDate(date); setSelectedEvent(null); setShowModal(true); setNewTitle(''); setNewType('video'); setPickedIdeaId(null); createIdea.reset(); updateIdea.reset() }}
-                className={`min-h-0 overflow-hidden border-b border-r border-white/7 p-2.5 cursor-pointer hover:bg-white/[0.035] transition-colors ${
-                  isTd ? 'bg-violet-500/10' : ''
+                className={`min-h-0 overflow-hidden border-b border-r border-line p-2.5 cursor-pointer hover:bg-raised transition-colors ${
+                  isTd ? 'bg-raised/60' : ''
                 }`}
               >
-                <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-semibold mb-1 ${
-                  isTd ? 'bg-violet-500 text-white shadow-lg shadow-violet-950/40' : 'text-slate-300 hover:bg-white/10'
+                <div className={`mb-1 flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs tabular-nums ${
+                  isTd ? 'bg-accent text-white' : 'text-fg-2'
                 }`}>
                   {date.getDate()}
                 </div>
@@ -301,16 +309,15 @@ export default function CalendarPage() {
                       <div
                         key={ev.id}
                         onClick={(e) => { e.stopPropagation(); setSelectedEvent(ev); setShowModal(false) }}
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium truncate cursor-pointer hover:opacity-80"
-                        style={{ backgroundColor: cfg.color + '20', color: cfg.color }}
+                        className={cn('flex h-6 cursor-pointer items-center gap-1.5 truncate rounded-md border border-line bg-card px-1.5 text-xs transition-colors hover:border-line-strong', ev.status === 'published' ? 'text-fg-3' : 'text-fg')}
                       >
-                        <cfg.icon className="w-2.5 h-2.5 shrink-0" />
+                        <cfg.icon className="h-3 w-3 shrink-0" style={{ color: cfg.color }} strokeWidth={1.5} />
                         <span className="truncate">{ev.title}</span>
                       </div>
                     )
                   })}
                   {dayEvents.length > 2 && (
-                    <div className="text-[10px] text-slate-500 pl-1">+{dayEvents.length - 2} more</div>
+                    <div className="meta pl-1">{dayEvents.length - 2} more</div>
                   )}
                 </div>
               </div>
@@ -321,46 +328,43 @@ export default function CalendarPage() {
 
       {/* Event detail side panel */}
       {selectedEvent && (
-        <div className="fixed inset-y-0 right-0 w-80 bg-[#151b2e] shadow-2xl shadow-black/50 border-l border-white/8 z-40 flex flex-col animate-slide-in-right">
-          <div className="flex items-center justify-between p-5 border-b border-white/8">
-            <h3 className="text-base font-semibold text-white">Event Details</h3>
-            <button onClick={() => setSelectedEvent(null)} className="text-slate-400 hover:text-slate-600">
-              <X className="w-5 h-5" />
+        <div className="fixed inset-y-0 right-0 z-40 flex w-80 flex-col border-l border-line-strong bg-card shadow-[-12px_0_32px_rgb(0_0_0/0.35)]">
+          <div className="flex items-center justify-between p-5 border-b border-line">
+            <h3 className="text-base font-medium text-fg">Details</h3>
+            <button onClick={() => setSelectedEvent(null)} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg">
+              <X className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
           <div className="p-5 flex-1 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: selectedEvent.color + '20' }}>
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-raised">
                 {(() => {
                   const cfg = TYPE_CONFIG[selectedEvent.type]
-                  return <cfg.icon className="w-5 h-5" style={{ color: selectedEvent.color }} />
+                  return <cfg.icon className="h-[18px] w-[18px]" style={{ color: cfg.color }} strokeWidth={1.5} />
                 })()}
               </div>
               <div>
-                <h4 className="font-semibold text-white">{selectedEvent.title}</h4>
-                <span className={`badge text-xs ${TYPE_CONFIG[selectedEvent.type].bg}`}>
-                  {TYPE_CONFIG[selectedEvent.type].label}
-                </span>
+                <h4 className="font-medium text-fg">{selectedEvent.title}</h4>
+                <p className="meta mt-0.5">{TYPE_CONFIG[selectedEvent.type].label}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-sm text-slate-300">
-              <Calendar className="w-4 h-4 text-slate-400" />
+            <div className="flex items-center gap-2 text-sm text-fg-2">
+              <Calendar className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
               {formatDate(selectedEvent.date)}
             </div>
             <div className="flex items-center gap-2">
-              <span className={`badge ${
-                selectedEvent.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-indigo-100 text-indigo-700'
-              }`}>
-                {selectedEvent.status}
+              <span className="tag">
+                <span className={`h-1.5 w-1.5 rounded-full ${selectedEvent.status === 'published' ? 'bg-positive' : 'bg-accent-ink'}`} />
+                {selectedEvent.status === 'published' ? 'Published' : 'Scheduled'}
               </span>
             </div>
           </div>
-          <div className="p-5 border-t border-white/8 space-y-2">
+          <div className="p-5 border-t border-line space-y-2">
             <button
               onClick={() => handleRemoveEvent(selectedEvent.id)}
-              className="w-full px-4 py-2 border border-red-200 text-red-600 text-sm font-medium rounded-lg hover:bg-red-50 transition-colors"
+              className="btn w-full border border-negative/30 text-negative hover:bg-negative-soft"
             >
-              Remove Event
+              Remove from calendar
             </button>
           </div>
         </div>
@@ -368,45 +372,48 @@ export default function CalendarPage() {
 
       {/* Add Event Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setShowModal(false)}>
-          <div className="bg-[#151b2e] border border-white/10 rounded-2xl shadow-2xl shadow-black/50 w-full max-w-md animate-slide-up">
-            <div className="flex items-center justify-between p-5 border-b border-white/8">
-              <h2 className="text-base font-semibold text-white">Schedule Content</h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setShowModal(false)}>
+          <div className="bg-card border border-line rounded-xl w-full max-w-md">
+            <div className="flex items-center justify-between p-5 border-b border-line">
+              <h2 className="text-base font-medium text-fg">Schedule a video or stream</h2>
+              <button onClick={() => setShowModal(false)} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg">
+                <X className="h-5 w-5" strokeWidth={1.5} />
               </button>
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
-                <div className="flex items-center gap-2 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                  <Calendar className="w-4 h-4 text-slate-400" />
-                  <span className="text-sm text-slate-700">{selectedDate ? formatDate(selectedDate) : '—'}</span>
+                <p className="label">Date</p>
+                <div className="flex h-9 items-center gap-2 rounded-lg border border-line bg-raised px-3">
+                  <Calendar className="w-4 h-4 text-fg-3" strokeWidth={1.5} />
+                  <span className="text-sm text-fg">{selectedDate ? formatDate(selectedDate) : '—'}</span>
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Title *</label>
+                <label htmlFor="event-title" className="label">Title</label>
                 <input
+                  id="event-title"
                   type="text"
-                  placeholder="e.g. JWT Authentication Tutorial"
+                  required
+                  placeholder="JWT authentication tutorial"
                   value={newTitle}
                   onChange={(e) => { setNewTitle(e.target.value); setPickedIdeaId(null) }}
-                  className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Content Type</label>
+                <p className="label">Type</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(Object.entries(TYPE_CONFIG) as [EventType, typeof TYPE_CONFIG['video']][]).map(([type, cfg]) => (
                     <button
                       key={type}
                       onClick={() => setNewType(type)}
-                      className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
-                        newType === type ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-slate-300'
+                      aria-pressed={newType === type}
+                      className={`flex flex-col items-center gap-1.5 rounded-lg border p-3 transition-colors ${
+                        newType === type ? 'border-accent-ink/50 bg-accent-soft' : 'border-line hover:border-line-strong'
                       }`}
                     >
-                      <cfg.icon className={`w-5 h-5 ${newType === type ? 'text-indigo-600' : 'text-slate-400'}`} />
-                      <span className={`text-xs font-medium ${newType === type ? 'text-indigo-700' : 'text-slate-500'}`}>
+                      <cfg.icon className={`h-[18px] w-[18px] ${newType === type ? 'text-fg' : 'text-fg-3'}`} strokeWidth={1.5} />
+                      <span className={`text-xs ${newType === type ? 'text-fg' : 'text-fg-3'}`}>
                         {cfg.label}
                       </span>
                     </button>
@@ -414,16 +421,16 @@ export default function CalendarPage() {
                 </div>
               </div>
               {/* Quick add from ideas */}
-              {saveError && <p role="alert" className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-200">{saveError}</p>}
+              {saveError && <p role="alert" className="rounded-lg border border-negative/30 bg-negative-soft px-3 py-2 text-[13px] text-fg">{saveError}</p>}
               {unscheduledIdeas.length > 0 && (
                 <div>
-                  <p className="text-xs text-slate-500 mb-1.5">Or pick from your ideas:</p>
+                  <p className="label">Or pick one of your ideas</p>
                   <div className="space-y-1 max-h-24 overflow-y-auto">
                     {unscheduledIdeas.map((idea) => (
                       <button
                         key={idea._id}
                         onClick={() => { setNewTitle(idea.title); setNewType(idea.contentType); setPickedIdeaId(idea._id) }}
-                        className="w-full text-left px-2.5 py-1.5 text-xs text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition-colors truncate"
+                        className="w-full text-left px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised hover:text-fg rounded-lg transition-colors truncate"
                       >
                         {idea.title}
                       </button>
@@ -432,16 +439,16 @@ export default function CalendarPage() {
                 </div>
               )}
             </div>
-            <div className="flex gap-3 p-5 border-t border-white/8">
-              <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-2.5 border border-slate-200 text-sm text-slate-600 rounded-lg hover:bg-slate-50 transition-colors">
+            <div className="flex gap-3 p-5 border-t border-line">
+              <button onClick={() => setShowModal(false)} className="btn btn-secondary flex-1">
                 Cancel
               </button>
               <button
                 onClick={handleAddEvent}
                 disabled={!newTitle.trim()}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition-colors"
+                className="btn btn-primary flex-1"
               >
-                <Plus className="w-4 h-4" /> Add to Calendar
+                Add to calendar
               </button>
             </div>
           </div>
