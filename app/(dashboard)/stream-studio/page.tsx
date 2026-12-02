@@ -22,7 +22,7 @@ import { useIdeas, useCreateIdea } from '@/lib/use-ideas'
 
 const isDemo = isClientDemoMode()
 const audienceTopics = isDemo ? DEMO_TOPICS : []
-import { formatDate } from '@/lib/utils'
+import { formatDateTime } from '@/lib/utils'
 import { PageHeader } from '@/components/ui/page-header'
 
 // ─── Pre-stream checklist ───────────────────────────────────────────────────
@@ -158,7 +158,7 @@ export default function StreamStudioPage() {
                   <h3 className="mt-2 text-lg font-medium text-fg">{broadcast.title}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-fg-2">{broadcast.description}</p>
                   <p className="meta mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" strokeWidth={1.5} /> {formatDate(broadcast.scheduledStartTime, 'EEE, MMM d · h:mm a')}</span>
+                    <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" strokeWidth={1.5} /> {formatDateTime(broadcast.scheduledStartTime)}</span>
                     <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" strokeWidth={1.5} /> {broadcast.timezone}</span>
                   </p>
 

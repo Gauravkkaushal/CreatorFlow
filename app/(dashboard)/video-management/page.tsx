@@ -108,11 +108,16 @@ export default function VideoManagementPage() {
   const [analyticsModal, setAnalyticsModal] = useState<VideoItem | null>(null)
   const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('overview')
 
-  const { data: videos = [], isLoading, error } = useQuery({
+  // Demo mode has no session, so it shows the sample videos instead of calling the protected API.
+  // Reading them directly (not through the query) lets the server render the library with no loading state.
+  const videosQuery = useQuery({
     queryKey: ['videos'],
-    // Demo mode has no session, so read the sample videos directly instead of calling the protected API
-    queryFn: isDemo ? () => Promise.resolve(DEMO_VIDEOS as VideoItem[]) : fetchVideos,
+    queryFn: fetchVideos,
+    enabled: !isDemo,
   })
+  const videos: VideoItem[] = isDemo ? (DEMO_VIDEOS as VideoItem[]) : (videosQuery.data ?? [])
+  const isLoading = !isDemo && videosQuery.isLoading
+  const error = isDemo ? null : videosQuery.error
 
   useEffect(() => setIsMounted(true), [])
 

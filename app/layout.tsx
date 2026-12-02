@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Toaster } from "sonner";
 import { Providers } from "@/components/providers";
 import { Geist, Geist_Mono } from "next/font/google";
 
@@ -47,17 +46,6 @@ export default function RootLayout({
       <body className="min-h-screen bg-page font-sans text-fg antialiased">
         <Providers>
           {children}
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              style: {
-                background: '#232325',
-                border: '1px solid rgb(237 237 237 / 0.14)',
-                color: '#ededed',
-                fontFamily: 'var(--font-geist)',
-              },
-            }}
-          />
         </Providers>
       </body>
     </html>

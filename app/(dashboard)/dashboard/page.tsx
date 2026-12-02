@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Clock3, MessageCircle, Play, Radio, WandSparkles } from 'lucide-react'
 import { DEMO_BROADCASTS, DEMO_COMMENTS, DEMO_CONTENT_IDEAS, DEMO_TOPICS, isDemoMode } from '@/lib/demo-mode'
-import { cn, formatDate, formatNumber } from '@/lib/utils'
+import { cn, formatDateTime, formatNumber } from '@/lib/utils'
 import { auth } from '@/lib/auth'
 import { getLatestAnalysis } from '@/lib/analysis'
 import type { IAudienceTopic } from '@/models/AudienceAnalysis'
@@ -250,7 +250,7 @@ function DemoHome() {
             <p className="text-[13px] text-fg-3">Next live stream</p>
             <p className="mt-2 text-[15px] leading-6 text-fg">{nextStream.title}</p>
             <p className="meta mt-2 flex items-center gap-1.5">
-              <Clock3 className="h-3.5 w-3.5" strokeWidth={1.5} /> {formatDate(nextStream.scheduledStartTime, 'EEE, MMM d · h:mm a')}
+              <Clock3 className="h-3.5 w-3.5" strokeWidth={1.5} /> {formatDateTime(nextStream.scheduledStartTime)}
             </p>
             <Link href="/stream-studio" className="btn btn-secondary btn-sm mt-4">
               Prepare stream

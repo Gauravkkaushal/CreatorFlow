@@ -1,21 +1,52 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { format, formatDistanceToNow, parseISO } from "date-fns"
+
+// Dates are formatted with the built-in Intl APIs instead of date-fns, which kept about
+// 15 KB of compressed formatting code in the bundle that every page downloads.
+const DATE_FORMAT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+const TIME_FORMAT = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+const RELATIVE_FORMAT = new Intl.RelativeTimeFormat('en', { numeric: 'always' })
+
+function toDate(date: Date | string): Date {
+  return typeof date === 'string' ? new Date(date) : date
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatDate(date: Date | string, fmt = 'MMM d, yyyy'): string {
-  const d = typeof date === 'string' ? parseISO(date) : date
-  return format(d, fmt)
+/** "Sep 15, 2026" */
+export function formatDate(date: Date | string): string {
+  return DATE_FORMAT.format(toDate(date))
 }
 
+/** "Tue, Dec 8 · 6:00 PM" */
+export function formatDateTime(date: Date | string): string {
+  const d = toDate(date)
+  return `${WEEKDAY_FORMAT.format(d)} · ${TIME_FORMAT.format(d)}`
+}
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['second', 60],
+  ['minute', 60],
+  ['hour', 24],
+  ['day', 30],
+  ['month', 12],
+  ['year', Infinity],
+]
+
+/** "just now", "5 minutes ago", "2 hours ago", "in 3 days" */
 export function formatRelativeTime(date: Date | string): string {
-  const d = typeof date === 'string' ? parseISO(date) : date
-  const diffInSec = Math.floor((Date.now() - d.getTime()) / 1000)
-  if (diffInSec < 60 && diffInSec >= 0) return 'just now'
-  return formatDistanceToNow(d, { addSuffix: true })
+  const diffInSec = Math.round((toDate(date).getTime() - Date.now()) / 1000)
+  if (Math.abs(diffInSec) < 60) return 'just now'
+  let value = diffInSec
+  for (const [unit, size] of RELATIVE_STEPS) {
+    const rounded = Math.round(value)
+    if (Math.abs(rounded) < size) return RELATIVE_FORMAT.format(rounded, unit)
+    value /= size
+  }
+  return RELATIVE_FORMAT.format(Math.round(value), 'year')
 }
 
 /**

@@ -56,7 +56,8 @@ export default function IntegrationsPage() {
   const [syncFrequency, setSyncFrequency] = useState<SyncFrequency>('6h')
   const [connected, setConnected] = useState<string[]>(['youtube'])
   const [showSetupGuide, setShowSetupGuide] = useState(false)
-  const [channel, setChannel] = useState<ChannelData>(DEMO_CHANNEL)
+  // Live mode starts empty so a real user never sees the sample channel while theirs loads
+  const [channel, setChannel] = useState<ChannelData | null>(isDemo ? DEMO_CHANNEL : null)
   const [loadingChannel, setLoadingChannel] = useState(true)
   const [syncSuccess, setSyncSuccess] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
@@ -64,9 +65,12 @@ export default function IntegrationsPage() {
   const [connectingManual, setConnectingManual] = useState(false)
 
   useEffect(() => {
-    setLastSync(new Date(Date.now() - 2 * 60 * 60 * 1000))
+    // Demo mode has no session: the channel API is protected, so use the sample channel
+    if (isDemo) {
+      setLoadingChannel(false)
+      return
+    }
 
-    // Fetch real channel information if live
     fetch('/api/channel')
       .then((res) => res.json())
       .then((data) => {
@@ -80,12 +84,23 @@ export default function IntegrationsPage() {
       .finally(() => {
         setLoadingChannel(false)
       })
-  }, [])
+  }, [isDemo])
 
   const handleSync = async () => {
+    if (!channel) return
     setSyncing(true)
     setSyncSuccess(false)
     setSyncError(null)
+
+    if (isDemo) {
+      // Simulated sync: the sample data has nothing to fetch
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+      setSyncing(false)
+      setSyncSuccess(true)
+      setLastSync(new Date())
+      setTimeout(() => setSyncSuccess(false), 4000)
+      return
+    }
 
     try {
       const res = await fetch('/api/channel/sync', {
@@ -193,6 +208,15 @@ export default function IntegrationsPage() {
           <h2 className="text-base font-medium text-fg">Connected channel</h2>
         </div>
         <div className="p-5">
+          {!channel ? (
+            loadingChannel ? (
+              <div role="status" className="flex items-center gap-3 text-sm text-fg-2">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-fg-2" /> Loading your channel
+              </div>
+            ) : (
+              <p className="text-sm text-fg-2">No channel connected yet. Sign in with Google, or connect one by its channel ID below.</p>
+            )
+          ) : (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             {channel.thumbnailUrl ? (
               <img
@@ -221,7 +245,7 @@ export default function IntegrationsPage() {
                   <span><span className="font-mono text-fg tabular-nums">{channel.videoCount}</span> videos</span>
                 )}
                 <span className="flex items-center gap-1 text-fg-3">
-                  <Clock className="w-3 h-3" strokeWidth={1.5} /> Last sync {lastSync ? formatRelativeTime(lastSync) : 'just now'}
+                  <Clock className="w-3 h-3" strokeWidth={1.5} /> {lastSync ? `Last sync ${formatRelativeTime(lastSync)}` : isDemo ? 'Last sync 2 hours ago' : 'Not synced this session'}
                 </span>
               </div>
             </div>
@@ -246,6 +270,7 @@ export default function IntegrationsPage() {
               </button>
             </div>
           </div>
+          )}
 
           {/* Connect by Channel ID form */}
           {!isDemo && (
