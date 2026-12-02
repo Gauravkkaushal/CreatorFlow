@@ -17,14 +17,14 @@ export function EmptyState({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-white/12 bg-[#151b2e] px-6 py-12 text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
-        <Icon className="h-5 w-5" />
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-line-strong bg-card px-6 py-12 text-center">
+      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-raised text-fg-2">
+        <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </span>
-      <h2 className="mt-4 text-base font-semibold text-white">{title}</h2>
-      <p className="mt-1.5 max-w-md text-sm leading-6 text-slate-400">{description}</p>
+      <h2 className="mt-4 text-base font-medium text-fg">{title}</h2>
+      <p className="mt-1 max-w-md text-sm leading-6 text-fg-2">{description}</p>
       {href && cta && (
-        <Link href={href} className="mt-5 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-400">
+        <Link href={href} className="btn btn-primary mt-5">
           {cta}
         </Link>
       )}

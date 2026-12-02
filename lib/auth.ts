@@ -44,6 +44,9 @@ async function refreshAccessToken(token: Record<string, unknown>) {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // Auth.js only trusts the request host on Vercel or in dev. Outside those, `next start`
+  // fails every session call with UntrustedHost unless the app's URL is set explicitly.
+  trustHost: process.env.AUTH_TRUST_HOST === 'true' || Boolean(process.env.AUTH_URL || process.env.NEXTAUTH_URL),
   ...(hasMongo ? { adapter: MongoDBAdapter(clientPromise) } : {}),
   providers: [
     Google({
