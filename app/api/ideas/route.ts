@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth'
 import connectDB from '@/lib/mongodb'
 import ContentIdea from '@/models/ContentIdea'
 import type { ApiResponse } from '@/types'
+import { describeIssue, serverError } from '@/lib/api-helpers'
 
 /**
  * Content ideas back three pages: the planner (all ideas), the calendar
@@ -52,8 +53,7 @@ export async function GET() {
     const ideas = await ContentIdea.find({ userId }).sort({ createdAt: -1 }).limit(500).lean()
     return NextResponse.json<ApiResponse>({ success: true, data: ideas })
   } catch (err) {
-    console.error('[GET /api/ideas]', err)
-    return fail('Could not load your ideas', 500)
+    return serverError('GET /api/ideas', err)
   }
 }
 
@@ -63,13 +63,12 @@ export async function POST(request: NextRequest) {
     if (userId instanceof NextResponse) return userId
 
     const parsed = CreateSchema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Invalid idea', 400)
+    if (!parsed.success) return fail(describeIssue(parsed.error), 400)
 
     const idea = await ContentIdea.create({ ...parsed.data, userId, scheduledDate: parsed.data.scheduledDate ? new Date(parsed.data.scheduledDate) : undefined })
     return NextResponse.json<ApiResponse>({ success: true, data: idea.toObject() }, { status: 201 })
   } catch (err) {
-    console.error('[POST /api/ideas]', err)
-    return fail('Could not save your idea', 500)
+    return serverError('POST /api/ideas', err)
   }
 }
 
@@ -79,7 +78,7 @@ export async function PATCH(request: NextRequest) {
     if (userId instanceof NextResponse) return userId
 
     const parsed = UpdateSchema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? 'Invalid update', 400)
+    if (!parsed.success) return fail(describeIssue(parsed.error), 400)
 
     const { id, scheduledDate, ...fields } = parsed.data
     // Filtering on userId too means nobody can edit another user's idea by guessing its id
@@ -91,7 +90,6 @@ export async function PATCH(request: NextRequest) {
     if (!idea) return fail('Idea not found', 404)
     return NextResponse.json<ApiResponse>({ success: true, data: idea })
   } catch (err) {
-    console.error('[PATCH /api/ideas]', err)
-    return fail('Could not update your idea', 500)
+    return serverError('PATCH /api/ideas', err)
   }
 }

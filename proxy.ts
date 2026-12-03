@@ -12,6 +12,7 @@ export function proxy(req: NextRequest) {
   const isPublicRoute =
     publicRoutes.some((route) => pathname === route) ||
     pathname.startsWith('/api/auth') ||
+    pathname === '/api/health' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon')
 

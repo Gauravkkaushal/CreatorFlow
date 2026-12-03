@@ -2,20 +2,22 @@ import NextAuth from "next-auth"
 import Google from "next-auth/providers/google"
 import { MongoDBAdapter } from "@auth/mongodb-adapter"
 import clientPromise from "@/lib/mongodb-client"
+import { logger } from "@/lib/logger"
 import { missingYouTubeScopes, YT_ANALYTICS_SCOPE, YT_READ_SCOPE, YT_WRITE_SCOPE } from "@/lib/youtube-access"
 
 const isDemoMode = process.env.DEMO_MODE === 'true'
 const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build' || process.env.npm_lifecycle_event === 'build'
 const hasMongo = Boolean(process.env.MONGODB_URI)
+const log = logger.child({ component: 'auth' })
 
 // Without these Google rejects sign-in with "Missing required parameter: client_id"
 if (!isDemoMode && !isBuildPhase && (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET)) {
-  console.error('[auth] GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set in .env — Google sign-in will fail.')
+  log.error('GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set in .env — Google sign-in will fail.')
 }
 
 // The server reads DEMO_MODE, the browser reads NEXT_PUBLIC_DEMO_MODE. If they differ, pages mix sample and real data.
 if (!isBuildPhase && (process.env.DEMO_MODE ?? 'false') !== (process.env.NEXT_PUBLIC_DEMO_MODE ?? 'false')) {
-  console.error('[auth] DEMO_MODE and NEXT_PUBLIC_DEMO_MODE differ in .env.local. Set both to false for your real channel, then restart.')
+  log.error('DEMO_MODE and NEXT_PUBLIC_DEMO_MODE differ in .env.local. Set both to false for your real channel, then restart.')
 }
 
 async function refreshAccessToken(token: Record<string, unknown>) {
@@ -43,7 +45,8 @@ async function refreshAccessToken(token: Record<string, unknown>) {
       error: token.error === 'MissingYouTubeScope' ? token.error : undefined,
     }
   } catch (error) {
-    console.error('Error refreshing Google access token:', error)
+    // The Google error body is safe to log (no token in it); the refresh token itself is never logged
+    log.warn('google token refresh failed', { error: error instanceof Error ? error.message : (error as { error?: string })?.error })
     return {
       ...token,
       error: 'RefreshAccessTokenError',
@@ -89,7 +92,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Google lets people untick scopes on the consent screen. Without YouTube read access nothing works.
         const missing = missingYouTubeScopes(account.scope)
         token.error = missing.includes(YT_READ_SCOPE) ? 'MissingYouTubeScope' : undefined
-        if (missing.length) console.warn('[auth] Google did not grant:', missing.join(', '))
+        if (missing.length) log.warn('google did not grant scopes', { missing })
       }
       if (user) {
         token.userId = user.id

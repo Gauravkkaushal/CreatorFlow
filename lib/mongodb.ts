@@ -1,7 +1,11 @@
 import mongoose from 'mongoose'
+import { logger } from '@/lib/logger'
+
+// Defense in depth against NoSQL injection: query filters built from user input
+// such as { email: { $ne: null } } are cast to literal values instead of operators.
+mongoose.set('sanitizeFilter', true)
 
 declare global {
-  // eslint-disable-next-line no-var
   var mongoose: {
     conn: typeof import('mongoose') | null
     promise: Promise<typeof import('mongoose')> | null
@@ -11,9 +15,7 @@ declare global {
 const MONGODB_URI = process.env.MONGODB_URI
 
 if (!MONGODB_URI && process.env.DEMO_MODE !== 'true') {
-  console.warn(
-    'Warning: MONGODB_URI is not defined. The app will run in demo mode with limited functionality.'
-  )
+  logger.warn('MONGODB_URI is not set: ideas and analyses cannot be saved until it is.')
 }
 
 let cached = global.mongoose

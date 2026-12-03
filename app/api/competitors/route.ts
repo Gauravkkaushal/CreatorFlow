@@ -3,15 +3,16 @@ import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
 import { DEMO_COMPETITORS, type CompetitorChannel } from '@/lib/demo-creator'
 import { youtubeAccess } from '@/lib/youtube-access'
-import { fail, ok, serverError } from '@/lib/api-helpers'
+import { fail, ok, parseQuery, rateLimit, serverError } from '@/lib/api-helpers'
 import { parseChannelInput } from '@/lib/competitors'
+import { CompetitorQuery } from '@/schemas/api'
 import { getPublicChannelWithVideos } from '@/services/youtube'
 
 /** A public channel and its latest uploads, looked up by @handle, URL or channel ID. */
 export async function GET(request: NextRequest) {
-  const input = new URL(request.url).searchParams.get('channel') ?? ''
+  const query = parseQuery(request, CompetitorQuery)
   try {
-    const ref = parseChannelInput(input)
+    const ref = query.data && parseChannelInput(query.data.channel)
     if (!ref) return fail('Enter a channel @handle, link or ID', 400)
 
     if (isDemoMode()) {
@@ -21,6 +22,8 @@ export async function GET(request: NextRequest) {
 
     const session = await auth()
     if (!session?.user) return fail('Unauthorized', 401)
+    const limited = rateLimit(request, 'read', session.user.id)
+    if (limited) return limited
     // Public channel data: an expired sign-in can still fall back to YOUTUBE_API_KEY
     const { token, problem } = youtubeAccess(session)
     if (problem && !process.env.YOUTUBE_API_KEY) return fail(problem.message, problem.status)
