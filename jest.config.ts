@@ -28,7 +28,11 @@ const customConfig: Config = {
     '!**/node_modules/**',
   ],
   coverageDirectory: 'coverage',
-  coverageReporters: ['text', 'lcov', 'html'],
+  coverageReporters: ['text-summary', 'lcov', 'html'],
+  // CI fails if coverage drops below today's level
+  coverageThreshold: {
+    global: { statements: 65, branches: 50, functions: 55, lines: 65 },
+  },
 
   // Transform (ts-jest handles .ts/.tsx files)
   transform: {

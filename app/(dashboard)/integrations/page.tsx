@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 import {
   CheckCircle2,
   AlertCircle,
@@ -233,9 +234,11 @@ export default function IntegrationsPage() {
           ) : (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             {channel.thumbnailUrl ? (
-              <img
+              <Image
                 src={channel.thumbnailUrl}
                 alt={channel.channelTitle}
+                width={56}
+                height={56}
                 className="w-14 h-14 rounded-full border border-line"
               />
             ) : (

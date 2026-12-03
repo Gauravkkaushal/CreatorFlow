@@ -9,9 +9,6 @@ import {
   Clock,
   CheckCircle2,
   Circle,
-  Mic,
-  Monitor,
-  Image as ImageIcon,
   ListChecks,
   Calendar,
   Wand2,
@@ -36,11 +33,6 @@ const DEFAULT_CHECKLIST = [
   { id: 'c7', label: 'Draft chat engagement prompts', category: 'engagement', done: false },
   { id: 'c8', label: 'Schedule and promote on social media', category: 'promotion', done: true },
 ]
-
-const CHECKLIST_ICONS: Record<string, typeof Mic> = {
-  audio: Mic, video: Monitor, overlay: Monitor, thumbnail: ImageIcon,
-  technical: Monitor, engagement: Radio, promotion: Radio,
-}
 
 // ─── Mock stream templates ──────────────────────────────────────────────────
 const STREAM_TEMPLATES = [
@@ -221,7 +213,6 @@ export default function StreamStudioPage() {
               </div>
               <div className="space-y-0.5">
                 {checklist.map((item) => {
-                  const Icon = CHECKLIST_ICONS[item.category] || Circle
                   return (
                     <button
                       key={item.id}

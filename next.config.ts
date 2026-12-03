@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== "production";
+
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for the Docker image (node server.js, no node_modules copy)
+  output: "standalone",
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -56,21 +61,27 @@ const nextConfig: NextConfig = {
           {
             // Strict CSP - locks down script/style sources to same-origin.
             // 'unsafe-inline' for styles is required by Tailwind CSS v4.
-            // Allows Google Fonts stylesheets and font binaries used in globals.css.
+            // 'unsafe-eval' is only needed by React's dev tooling, so production omits it.
+            // Fonts are self-hosted (geist package), so no third-party font origins are needed.
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+              "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https://i.ytimg.com https://yt3.ggpht.com https://*.googleusercontent.com https://ui-avatars.com https://picsum.photos",
-              "font-src 'self' https://fonts.gstatic.com",
+              "font-src 'self'",
               "connect-src 'self' https://generativelanguage.googleapis.com https://www.googleapis.com",
               "frame-src 'none'",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
+              "frame-ancestors 'none'",
+              ...(isDev ? [] : ["upgrade-insecure-requests"]),
             ].join('; '),
           },
+          ...(isDev
+            ? []
+            : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]),
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
