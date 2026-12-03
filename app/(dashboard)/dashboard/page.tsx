@@ -6,7 +6,8 @@ import { cn, formatDateTime, formatNumber } from '@/lib/utils'
 import { auth } from '@/lib/auth'
 import { getLatestAnalysis } from '@/lib/analysis'
 import type { IAudienceTopic } from '@/models/AudienceAnalysis'
-import { getMyChannel, getMyVideos } from '@/services/youtube'
+import { getMyChannel, getMyVideos, YouTubeApiError } from '@/services/youtube'
+import { youtubeAccess } from '@/lib/youtube-access'
 import { LiveAnalysisDemo } from '@/components/dashboard/live-analysis-demo'
 import { EmptyState } from '@/components/dashboard/empty-state'
 import { VideoThumb } from '@/components/ui/video-thumb'
@@ -50,14 +51,24 @@ export default function DashboardPage() {
 
 async function LiveHome() {
   const session = await auth()
-  const token = session?.error ? undefined : session?.accessToken
-  let loadError: string | null = token ? null : 'Your YouTube access has expired. Sign in again to reload your channel.'
+  const access = youtubeAccess(session)
+  const token = access.token
+  let loadError: string | null = access.problem?.message ?? null
+  let needsSignIn = Boolean(access.problem)
+  let loaded = false
   const [channel, videos] = token
-    ? await Promise.all([getMyChannel(token), getMyVideos(token, 4)]).catch((err) => {
-        console.error('[dashboard] YouTube load failed', err)
-        loadError = 'Could not load your YouTube data right now. Refresh in a moment.'
-        return [null, []] as const
-      })
+    ? await Promise.all([getMyChannel(token), getMyVideos(token, 4)])
+        .then((r) => {
+          loaded = true
+          return r
+        })
+        .catch((err) => {
+          console.error('[dashboard] YouTube load failed', err)
+          // YouTubeApiError messages say what to do (quota, API not enabled, missing permission)
+          loadError = err instanceof YouTubeApiError ? err.message : 'Could not load your YouTube data right now. Refresh in a moment.'
+          needsSignIn = err instanceof YouTubeApiError && (err.status === 401 || err.status === 403)
+          return [null, []] as const
+        })
     : ([null, []] as const)
 
   const analysis = await getLatestAnalysis(session?.user?.id).catch((err) => {
@@ -79,7 +90,14 @@ async function LiveHome() {
 
       {loadError && (
         <div role="alert" className="rounded-xl border border-negative/30 bg-negative-soft px-5 py-4 text-sm text-fg">
-          {loadError} {!token && <a href="/auth/signin" className="font-medium text-accent-ink underline underline-offset-2">Sign in</a>}
+          {loadError} {needsSignIn && <a href="/auth/signin" className="font-medium text-accent-ink underline underline-offset-2">Sign in</a>}
+        </div>
+      )}
+
+      {loaded && !channel && (
+        <div role="alert" className="rounded-xl border border-line bg-raised px-5 py-4 text-sm text-fg">
+          This Google account has no YouTube channel yet. Sign in with the Google account (or Brand Account) that owns your channel.{' '}
+          <a href="/auth/signin" className="font-medium text-accent-ink underline underline-offset-2">Switch account</a>
         </div>
       )}
 

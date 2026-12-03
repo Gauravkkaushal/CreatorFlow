@@ -2,6 +2,7 @@ import NextAuth from "next-auth"
 import Google from "next-auth/providers/google"
 import { MongoDBAdapter } from "@auth/mongodb-adapter"
 import clientPromise from "@/lib/mongodb-client"
+import { missingYouTubeScopes, YT_ANALYTICS_SCOPE, YT_READ_SCOPE, YT_WRITE_SCOPE } from "@/lib/youtube-access"
 
 const isDemoMode = process.env.DEMO_MODE === 'true'
 const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build' || process.env.npm_lifecycle_event === 'build'
@@ -10,6 +11,11 @@ const hasMongo = Boolean(process.env.MONGODB_URI)
 // Without these Google rejects sign-in with "Missing required parameter: client_id"
 if (!isDemoMode && !isBuildPhase && (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET)) {
   console.error('[auth] GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set in .env — Google sign-in will fail.')
+}
+
+// The server reads DEMO_MODE, the browser reads NEXT_PUBLIC_DEMO_MODE. If they differ, pages mix sample and real data.
+if (!isBuildPhase && (process.env.DEMO_MODE ?? 'false') !== (process.env.NEXT_PUBLIC_DEMO_MODE ?? 'false')) {
+  console.error('[auth] DEMO_MODE and NEXT_PUBLIC_DEMO_MODE differ in .env.local. Set both to false for your real channel, then restart.')
 }
 
 async function refreshAccessToken(token: Record<string, unknown>) {
@@ -33,6 +39,8 @@ async function refreshAccessToken(token: Record<string, unknown>) {
       accessToken: refreshedTokens.access_token,
       accessTokenExpires: Date.now() + (refreshedTokens.expires_in ?? 3600) * 1000,
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
+      // A refresh that works clears an earlier failed one; a missing-scope problem stays until re-consent
+      error: token.error === 'MissingYouTubeScope' ? token.error : undefined,
     }
   } catch (error) {
     console.error('Error refreshing Google access token:', error)
@@ -54,16 +62,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
       authorization: {
         params: {
-          scope: [
-            'openid',
-            'email',
-            'profile',
-            'https://www.googleapis.com/auth/youtube.readonly',
-            'https://www.googleapis.com/auth/youtube.force-ssl',
-            'https://www.googleapis.com/auth/youtube',
-          ].join(' '),
+          // readonly: channel, videos, comments. force-ssl: post comment replies.
+          // yt-analytics.readonly: watch time, retention and subscribers per video.
+          scope: ['openid', 'email', 'profile', YT_READ_SCOPE, YT_WRITE_SCOPE, YT_ANALYTICS_SCOPE].join(' '),
+          // Without these two Google returns no refresh token, and the session dies after an hour
           access_type: 'offline',
-          prompt: 'consent',
+          // select_account lets the creator pick the right Google account or Brand Account
+          prompt: 'consent select_account',
         },
       },
     }),
@@ -76,15 +81,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, account, user }) {
       if (account) {
         token.accessToken = account.access_token
-        token.refreshToken = account.refresh_token
-        token.accessTokenExpires = account.expires_at ? account.expires_at * 1000 : undefined
+        // Google sends a refresh token only on consent; keep the old one if this sign-in had none
+        token.refreshToken = account.refresh_token ?? token.refreshToken
+        token.accessTokenExpires = account.expires_at ? account.expires_at * 1000 : Date.now() + 3600 * 1000
         token.googleId = account.providerAccountId
+        token.scope = account.scope
+        // Google lets people untick scopes on the consent screen. Without YouTube read access nothing works.
+        const missing = missingYouTubeScopes(account.scope)
+        token.error = missing.includes(YT_READ_SCOPE) ? 'MissingYouTubeScope' : undefined
+        if (missing.length) console.warn('[auth] Google did not grant:', missing.join(', '))
       }
       if (user) {
         token.userId = user.id
       }
 
-      if (!token.accessTokenExpires || Date.now() < (token.accessTokenExpires as number)) {
+      // Refresh a minute early so a request never starts with a token that expires mid-flight
+      if (!token.accessTokenExpires || Date.now() < (token.accessTokenExpires as number) - 60_000) {
         return token
       }
 
@@ -92,7 +104,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return refreshAccessToken(token)
       }
 
-      return token
+      return { ...token, error: token.error ?? 'RefreshAccessTokenError' }
     },
     async session({ session, token }) {
       if (token) {

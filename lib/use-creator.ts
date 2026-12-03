@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiCall } from '@/lib/use-insights'
 import { isClientDemoMode } from '@/lib/demo-mode'
 import { DEMO_INBOX, DEMO_LIBRARY } from '@/lib/demo-creator'
+import { DEMO_CHANNEL } from '@/lib/demo-mode'
 import type { InboxComment } from '@/lib/comments'
 import type { YouTubeVideo } from '@/types'
 
@@ -24,6 +25,25 @@ export function useChannelVideos() {
     error: isDemo ? null : query.error,
     isDemo,
   }
+}
+
+interface MyChannel {
+  channelId: string
+  channelTitle: string
+  thumbnailUrl?: string
+  subscriberCount?: number
+  videoCount?: number
+}
+
+/** The signed-in creator's own channel (null when the Google account has none). */
+export function useMyChannel() {
+  const query = useQuery({
+    queryKey: ['my-channel'],
+    queryFn: () => apiCall<MyChannel | null>('/api/channel'),
+    enabled: !isDemo,
+    staleTime: 10 * 60_000,
+  })
+  return { channel: isDemo ? (DEMO_CHANNEL as MyChannel) : query.data ?? null, isLoading: !isDemo && query.isLoading, error: isDemo ? null : query.error }
 }
 
 /** Recent comments on the creator's latest videos. */

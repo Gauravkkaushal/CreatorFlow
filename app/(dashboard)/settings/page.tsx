@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSession } from 'next-auth/react'
+import { useMyChannel } from '@/lib/use-creator'
 import { isClientDemoMode } from '@/lib/demo-mode'
 import {
   User,
@@ -37,9 +39,20 @@ export default function SettingsPage() {
   const [showApiKey, setShowApiKey] = useState(false)
 
   // Profile form
-  const [name, setName] = useState('TechCreator Pro')
-  const [email, setEmail] = useState('creator@example.com')
-  const [channelName, setChannelName] = useState('TechCreator Pro')
+  const isDemo = isClientDemoMode()
+  const { data: session } = useSession()
+  const { channel } = useMyChannel()
+  const [name, setName] = useState(isDemo ? 'TechCreator Pro' : '')
+  const [email, setEmail] = useState(isDemo ? 'creator@example.com' : '')
+  const [channelName, setChannelName] = useState(isDemo ? 'TechCreator Pro' : '')
+
+  // Live mode: start from the signed-in Google account and YouTube channel, never the sample persona
+  useEffect(() => {
+    if (isDemo) return
+    if (session?.user?.name) setName((v) => v || session.user.name!)
+    if (session?.user?.email) setEmail((v) => v || session.user.email!)
+    if (channel?.channelTitle) setChannelName((v) => v || channel.channelTitle)
+  }, [isDemo, session, channel])
   const [tone, setTone] = useState('Educational & Engaging')
   const [targetAudience, setTargetAudience] = useState('Intermediate JavaScript & Python developers')
   const [niche, setNiche] = useState('Web Development & Programming Tutorials')
