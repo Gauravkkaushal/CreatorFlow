@@ -7,7 +7,7 @@ Thanks for helping. Small, focused pull requests are easiest to review.
 ```bash
 git clone https://github.com/Gauravkkaushal/CreatorFlow.git
 cd CreatorFlow
-nvm use            # Node 22 (see .nvmrc); Node 20.9+ also works
+nvm use            # Node 22 (see .nvmrc) or newer
 npm ci
 cp .env.example .env.local   # demo mode by default, no keys needed
 npm run dev
@@ -20,7 +20,7 @@ npm run check      # lint with zero warnings, typecheck, tests
 npm run build      # with DEMO_MODE=true if you have no keys
 ```
 
-CI runs the same commands on Node 20 and 22, plus a Docker build and CodeQL.
+CI runs the same commands on Node 22 and 24, plus a Docker build and CodeQL.
 
 ## Conventions
 

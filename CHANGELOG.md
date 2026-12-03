@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - 60-second per-user cache for YouTube reads; concurrent requests share one fetch
 - One channel sync per user at a time
 - Dockerfile (standalone, non-root, health check) and Docker Compose with MongoDB
-- GitHub Actions CI (Node 20 and 22, build, audit, Docker smoke test), CodeQL and Dependabot
+- GitHub Actions CI (Node 22 and 24, build, audit, Docker smoke test), CodeQL and Dependabot
 - Architecture, contributing and security docs; issue and PR templates
 - Tests for the rate limiter, cache, API helpers, schemas and hardening behaviour (104 → 137 tests)
 

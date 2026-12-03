@@ -143,7 +143,7 @@ npm run test:coverage  # coverage report in coverage/
 npm run build          # production build
 ```
 
-CI runs lint, typecheck and tests on Node 20 and 22, a production build, `npm audit`, a Docker build with a health-check smoke test, and CodeQL. Dependabot opens grouped update PRs weekly.
+CI runs lint, typecheck and tests on Node 22 and 24, a production build, `npm audit`, a Docker build with a health-check smoke test, and CodeQL. Dependabot opens grouped update PRs weekly.
 
 ```
 app/
