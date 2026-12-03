@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
 import { DEMO_INBOX, DEMO_LIBRARY } from '@/lib/demo-creator'
+import { youtubeAccess } from '@/lib/youtube-access'
 import { fail, ok, serverError } from '@/lib/api-helpers'
 import { getMyVideoComments, getMyVideos } from '@/services/youtube'
 import type { InboxComment } from '@/lib/comments'
@@ -23,9 +24,9 @@ export async function GET(request: NextRequest) {
       return ok<InboxData>({ comments: DEMO_INBOX, videos: DEMO_LIBRARY.map(({ id, title }) => ({ id, title })) })
     }
     const session = await auth()
-    if (!session?.user) return fail('Unauthorized', 401)
-    const token = session.error ? undefined : session.accessToken
-    if (!token) return fail('Your YouTube access has expired. Please sign in again.', 401)
+    const access = youtubeAccess(session)
+    if (access.problem) return fail(access.problem.message, access.problem.status)
+    const token = access.token
 
     const videos = await getMyVideos(token, scan)
     const comments = (await Promise.all(videos.map((v) => getMyVideoComments(token, v.id, COMMENTS_PER_VIDEO)))).flat()

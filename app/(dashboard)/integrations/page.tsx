@@ -61,6 +61,7 @@ export default function IntegrationsPage() {
   const [loadingChannel, setLoadingChannel] = useState(true)
   const [syncSuccess, setSyncSuccess] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
+  const [channelError, setChannelError] = useState<string | null>(null)
   const [customChannelId, setCustomChannelId] = useState('')
   const [connectingManual, setConnectingManual] = useState(false)
 
@@ -76,6 +77,9 @@ export default function IntegrationsPage() {
       .then((data) => {
         if (data.success && data.data) {
           setChannel(data.data)
+        } else {
+          // Show why: expired sign-in, API not enabled, quota, or no channel on this Google account
+          setChannelError(data.error || data.message || 'No YouTube channel found on this Google account.')
         }
       })
       .catch((err) => {
@@ -175,17 +179,18 @@ export default function IntegrationsPage() {
           <div>
             <p className="text-sm font-medium text-fg">You are using sample data</p>
             <p className="mt-1 text-[13px] leading-5 text-fg-2">
-              Add your <code className="bg-caution-soft px-1 rounded">YOUTUBE_API_KEY</code>, <code className="bg-caution-soft px-1 rounded">GOOGLE_CLIENT_ID</code>, and{' '}
-              <code className="bg-caution-soft px-1 rounded">GEMINI_API_KEY</code> in <code className="bg-caution-soft px-1 rounded">.env</code> to connect your real channel.
+              To use your real channel, set <code className="bg-caution-soft px-1 rounded">DEMO_MODE=false</code> and{' '}
+              <code className="bg-caution-soft px-1 rounded">NEXT_PUBLIC_DEMO_MODE=false</code> in <code className="bg-caution-soft px-1 rounded">.env.local</code>, add your Google OAuth keys, and restart the app.
             </p>
             <button onClick={() => setShowSetupGuide((value) => !value)} className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg">
               {showSetupGuide ? 'Hide setup steps' : 'Show setup steps'}
             </button>
             {showSetupGuide && (
               <ol className="mt-3 list-decimal space-y-1 pl-4 text-[13px] leading-5 text-fg-2">
-                <li>Create credentials in Google Cloud Console.</li>
-                <li>Add the required values to <code>.env</code>.</li>
-                <li>Restart the app, then sign in with Google.</li>
+                <li>In Google Cloud Console, enable YouTube Data API v3 and YouTube Analytics API.</li>
+                <li>Create an OAuth client (Web application) with redirect URI <code>http://localhost:3000/api/auth/callback/google</code>.</li>
+                <li>Put <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> and <code>NEXTAUTH_SECRET</code> in <code>.env.local</code>; add <code>GEMINI_API_KEY</code> and <code>MONGODB_URI</code> for AI and saved data.</li>
+                <li>Restart the app, then sign in with the Google account that owns your channel.</li>
               </ol>
             )}
           </div>
@@ -214,7 +219,16 @@ export default function IntegrationsPage() {
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-fg-2" /> Loading your channel
               </div>
             ) : (
-              <p className="text-sm text-fg-2">No channel connected yet. Sign in with Google, or connect one by its channel ID below.</p>
+              <div className="space-y-2">
+                {channelError && (
+                  <p role="alert" className="flex items-start gap-1.5 text-sm text-negative">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} /> {channelError}
+                  </p>
+                )}
+                <p className="text-sm text-fg-2">
+                  No channel connected yet. <a href="/auth/signin" className="font-medium text-accent-ink underline underline-offset-2">Sign in with Google</a> using the account that owns your channel.
+                </p>
+              </div>
             )
           ) : (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">

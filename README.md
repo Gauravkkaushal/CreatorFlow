@@ -70,23 +70,34 @@ cp .env.example .env.local
 Edit `.env.local`:
 
 ```env
-# ─── Required for real data ────────────────────────────────────────────────
-GEMINI_API_KEY=AIza...                # Google AI Studio → API Keys
-MONGODB_URI=mongodb+srv://...         # MongoDB Atlas connection string
-YOUTUBE_API_KEY=AIza...               # Google Cloud Console → YouTube Data API v3
-
-# ─── Google OAuth (required for real auth) ─────────────────────────────────
+# ─── Your real YouTube channel ─────────────────────────────────────────────
+DEMO_MODE=false
+NEXT_PUBLIC_DEMO_MODE=false
 GOOGLE_CLIENT_ID=...apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-...
 NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=<random-32-char-string>
+NEXTAUTH_SECRET=<random-32-char-string>   # openssl rand -base64 32
 
-# ─── Demo mode (set to true to skip all API calls) ─────────────────────────
-DEMO_MODE=true
-NEXT_PUBLIC_DEMO_MODE=true
+# ─── AI features and saved data ────────────────────────────────────────────
+GEMINI_API_KEY=AIza...                # Google AI Studio → API Keys
+MONGODB_URI=mongodb+srv://...         # MongoDB Atlas connection string
+
+# ─── Optional ──────────────────────────────────────────────────────────────
+YOUTUBE_API_KEY=                      # only for public channel lookups without sign-in
 ```
 
-> **Tip**: If `DEMO_MODE=true` or any required key is missing, the app automatically uses mock data — perfect for exploring the UI without any setup.
+**Google Cloud setup for a real channel** (one project, about 10 minutes):
+
+1. Enable **YouTube Data API v3** and **YouTube Analytics API** under APIs & Services → Library.
+2. OAuth consent screen: External, add your own Gmail under **Test users**.
+3. Credentials → Create OAuth client ID → Web application. Origin `http://localhost:3000`, redirect URI `http://localhost:3000/api/auth/callback/google`.
+4. Restart `npm run dev`, sign in with the Google account (or Brand Account) that owns the channel, and tick every YouTube box on the consent screen.
+
+While the OAuth app is in *Testing*, Google expires refresh tokens after 7 days, so you will be asked to sign in again weekly. Publishing the app removes that limit.
+
+The YouTube Data API gives each project 10,000 quota units a day. A full page load here costs about 3 to 10 units; replying to a comment costs 50. When the quota runs out, pages say so and it resets at midnight Pacific time.
+
+> **Tip**: With `DEMO_MODE=true` the app runs on sample data with no keys at all, which is handy for exploring the UI.
 
 ### 3. Run the Dev Server
 

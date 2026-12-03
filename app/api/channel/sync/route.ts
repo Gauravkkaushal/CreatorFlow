@@ -7,6 +7,8 @@ import AudienceAnalysis from '@/models/AudienceAnalysis'
 import { getMyChannel, getMyVideos, getMyVideoComments } from '@/services/youtube'
 import { analyzeComments } from '@/services/ai'
 import type { ApiResponse } from '@/types'
+import { youtubeAccess } from '@/lib/youtube-access'
+import { serverError } from '@/lib/api-helpers'
 
 // 5 videos x 50 comments stays under the AI service's 300-comment cap and costs 7 YouTube quota units
 const VIDEOS_TO_SCAN = 5
@@ -41,8 +43,9 @@ export async function POST() {
       })
     }
 
-    const token = session.error ? undefined : session.accessToken
-    if (!token) return fail('Your YouTube access has expired. Please sign in again.', 401)
+    const access = youtubeAccess(session)
+    if (access.problem) return fail(access.problem.message, access.problem.status)
+    const token = access.token
     if (!process.env.MONGODB_URI) return fail('MONGODB_URI is empty in .env. Add your MongoDB connection string and restart the server.', 500)
     if (!process.env.GEMINI_API_KEY) return fail('GEMINI_API_KEY is empty in .env. Add your Gemini API key and restart the server.', 500)
     if (!mongoose.isValidObjectId(session.user.id)) {
@@ -51,7 +54,7 @@ export async function POST() {
 
     const startedAt = new Date()
     const [channel, videos] = await Promise.all([getMyChannel(token), getMyVideos(token, VIDEOS_TO_SCAN)])
-    if (!channel) return fail('No YouTube channel found on this Google account.', 404)
+    if (!channel) return fail('This Google account has no YouTube channel. Sign in with the account (or Brand Account) that owns your channel.', 404)
 
     const comments = (await Promise.all(videos.map((v) => getMyVideoComments(token, v.id, COMMENTS_PER_VIDEO)))).flat()
     if (comments.length === 0) {
@@ -84,8 +87,6 @@ export async function POST() {
       },
     })
   } catch (err) {
-    console.error('[POST /api/channel/sync]', err)
-    const message = err instanceof Error ? err.message : 'Internal server error'
-    return fail(message, 500)
+    return serverError('POST /api/channel/sync', err)
   }
 }

@@ -27,6 +27,8 @@ import { VideoThumb } from '@/components/ui/video-thumb'
 import type { YouTubeVideo } from '@/types'
 import { formatDate, formatNumber, formatDuration } from '@/lib/utils'
 import { PageHeader } from '@/components/ui/page-header'
+import { LiveAnalyticsModal } from '@/components/video/live-analytics-modal'
+import { apiCall } from '@/lib/use-insights'
 
 // ─── SEO result type ─────────────────────────────────────────────────────────
 interface SEOResult {
@@ -107,6 +109,8 @@ export default function VideoManagementPage() {
   const [activeTab, setActiveTab] = useState<'titles' | 'tags' | 'description'>('titles')
   const [analyticsModal, setAnalyticsModal] = useState<VideoItem | null>(null)
   const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('overview')
+  const [liveAnalytics, setLiveAnalytics] = useState<VideoItem | null>(null)
+  const [seoError, setSeoError] = useState<string | null>(null)
 
   // Demo mode has no session, so it shows the sample videos instead of calling the protected API.
   // Reading them directly (not through the query) lets the server render the library with no loading state.
@@ -129,7 +133,20 @@ export default function VideoManagementPage() {
     setSeoModal(video)
     setGenerating(true)
     setSeoResult(null)
+    setSeoError(null)
     setActiveTab('titles')
+    if (!isDemo) {
+      // Live mode: real AI suggestions from the video's own title, description and tags
+      apiCall<SEOResult>('/api/videos/optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId: video.id, title: video.title, currentDescription: video.description, currentTags: video.tags }),
+      })
+        .then(setSeoResult)
+        .catch((err: Error) => setSeoError(err.message))
+        .finally(() => setGenerating(false))
+      return
+    }
     setTimeout(() => {
       setGenerating(false)
       setSeoResult({
@@ -168,6 +185,7 @@ Whether you're a beginner just starting out or an experienced developer looking 
   }
 
   const openAnalytics = (video: VideoItem) => {
+    if (!isDemo) return setLiveAnalytics(video)
     setAnalyticsModal(video)
     setAnalyticsTab('overview')
   }
@@ -273,12 +291,10 @@ Whether you're a beginner just starting out or an experienced developer looking 
                   <button onClick={() => handleOptimize(video)} className="btn btn-secondary btn-sm">
                     <PenLine className="h-3.5 w-3.5" strokeWidth={1.5} /> Improve title and tags
                   </button>
-                  {/* Analytics are simulated; real numbers need the YouTube Analytics API */}
-                  {isDemo && (
-                    <button onClick={() => openAnalytics(video)} className="btn btn-ghost btn-sm">
-                      <BarChart3 className="h-3.5 w-3.5" strokeWidth={1.5} /> Analytics
-                    </button>
-                  )}
+                  {/* Demo: simulated numbers. Live: YouTube Analytics API for this video */}
+                  <button onClick={() => openAnalytics(video)} className="btn btn-ghost btn-sm">
+                    <BarChart3 className="h-3.5 w-3.5" strokeWidth={1.5} /> Analytics
+                  </button>
                   <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm" aria-label={`Watch ${video.title} on YouTube`}>
                     <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </a>
@@ -371,6 +387,8 @@ Whether you're a beginner just starting out or an experienced developer looking 
         )
       })(), document.body)}
 
+      {isMounted && liveAnalytics && createPortal(<LiveAnalyticsModal video={liveAnalytics} onClose={() => setLiveAnalytics(null)} onOptimize={() => { setLiveAnalytics(null); handleOptimize(liveAnalytics) }} />, document.body)}
+
       {/* SEO Modal */}
       {seoModal && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setSeoModal(null)}>
@@ -390,7 +408,9 @@ Whether you're a beginner just starting out or an experienced developer looking 
               </button>
             </div>
 
-            {generating ? (
+            {seoError ? (
+              <div role="alert" className="m-5 rounded-xl border border-negative/30 bg-negative-soft px-4 py-3 text-sm text-fg">{seoError}</div>
+            ) : generating ? (
               <div className="flex flex-col items-center justify-center h-52 gap-3">
                 <div className="w-10 h-10 border-4 border-line-strong border-t-fg-2 rounded-full animate-spin" />
                 <p className="text-sm text-fg-3">Optimizing for search rankings</p>

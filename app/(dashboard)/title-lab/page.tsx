@@ -7,7 +7,7 @@ import { PageHeader, SectionHeader } from '@/components/ui/page-header'
 import { VideoThumb } from '@/components/ui/video-thumb'
 import { CopyButton } from '@/components/ui/copy-button'
 import { apiCall } from '@/lib/use-insights'
-import { useChannelVideos } from '@/lib/use-creator'
+import { useChannelVideos, useMyChannel } from '@/lib/use-creator'
 import { DEMO_CHANNEL } from '@/lib/demo-mode'
 import { scoreTitle, scoreTone, truncateTitle, TITLE_LIMITS, type CheckStatus } from '@/lib/title-score'
 import { cn, formatNumber, getInitials } from '@/lib/utils'
@@ -47,6 +47,7 @@ function FeedCard({ title, thumb, channel, views, theme, layout, highlight }: { 
 
 export default function TitleLabPage() {
   const { videos, isDemo } = useChannelVideos()
+  const { channel: myChannel } = useMyChannel()
   const [topic, setTopic] = useState('')
   const [keyword, setKeyword] = useState('')
   const [language, setLanguage] = useState<'english' | 'hinglish'>('english')
@@ -103,7 +104,7 @@ export default function TitleLabPage() {
 
   const current = thumbs.find((t) => t.id === activeThumb) ?? thumbs[0]
   const neighbours = videos.slice(0, layout === 'phone' ? 2 : 3)
-  const channelName = isDemo ? DEMO_CHANNEL.channelTitle : 'Your channel'
+  const channelName = isDemo ? DEMO_CHANNEL.channelTitle : myChannel?.channelTitle ?? 'Your channel'
   const dark = theme === 'dark'
 
   return (
