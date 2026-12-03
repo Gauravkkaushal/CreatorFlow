@@ -9,7 +9,6 @@ import {
   MessageCircle,
   Plus,
   PenLine,
-  WandSparkles,
   X,
 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
@@ -194,7 +193,6 @@ export default function ContentPlannerPage() {
     setGenerating(true)
     setScriptError(null)
     const currentTopic = topic.trim()
-    const currentTemplateId = templateId
     const currentLanguage = writingLanguage
     // Assign a unique ID per invocation so older requests never match again even if inputs repeat
     const requestId = `gen-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`

@@ -12,6 +12,25 @@ import {
   isDemoMode,
 } from '@/lib/demo-mode'
 import type { YouTubeVideo, YouTubeComment, ConnectedChannel } from '@/types'
+import { TTLCache, cachingEnabled, hashKey } from '@/lib/cache'
+
+/**
+ * Per-user reads are cached briefly so moving between dashboard pages does not spend
+ * YouTube quota again for the same data. Keys are hashed because they include the token.
+ */
+const USER_READ_TTL_MS = 60_000
+const ANALYTICS_TTL_MS = 5 * 60_000
+const userReads = new TTLCache<unknown>(1000)
+
+function cachedRead<T>(token: string, url: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  if (!cachingEnabled()) return load()
+  return userReads.wrap(hashKey(token, url), ttlMs, load) as Promise<T>
+}
+
+/** For tests and after writes that should be visible at once. */
+export function __clearYouTubeCache() {
+  userReads.clear()
+}
 
 // ─────────────────────────────────────────────
 // Types
@@ -195,10 +214,13 @@ class YouTubeLiveAdapter {
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
     }
-    // Per-user (token) responses must never land in the shared fetch cache
-    const res = await fetch(url.toString(), token ? { headers, cache: 'no-store' } : { next: { revalidate: 300 } })
-    if (!res.ok) throw await readGoogleError(res)
-    return res.json() as T
+    const load = async () => {
+      // Per-user (token) responses must never land in the shared fetch cache
+      const res = await fetch(url.toString(), token ? { headers, cache: 'no-store' } : { next: { revalidate: 300 } })
+      if (!res.ok) throw await readGoogleError(res)
+      return res.json() as T
+    }
+    return token ? cachedRead(token, url.toString(), USER_READ_TTL_MS, load) : load()
   }
 
   async getMyChannel(accessToken: string): Promise<ChannelInfo | null> {
@@ -563,9 +585,11 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10)
 async function analyticsReport(accessToken: string, params: Record<string, string>) {
   const url = new URL(ANALYTICS_BASE)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
-  const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' })
-  if (!res.ok) throw await readGoogleError(res, 'YouTube Analytics API')
-  return (await res.json()) as { columnHeaders?: { name: string }[]; rows?: (string | number)[][] }
+  return cachedRead(accessToken, url.toString(), ANALYTICS_TTL_MS, async () => {
+    const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store' })
+    if (!res.ok) throw await readGoogleError(res, 'YouTube Analytics API')
+    return (await res.json()) as { columnHeaders?: { name: string }[]; rows?: (string | number)[][] }
+  })
 }
 
 /** Lifetime totals and a 28-day daily views series for one of the signed-in user's own videos. */

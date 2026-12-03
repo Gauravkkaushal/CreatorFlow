@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { auth } from '@/lib/auth'
-import { isDemoMode } from '@/lib/demo-mode'
-import { DEMO_TOPICS, DEMO_COMMENTS } from '@/lib/demo-mode'
+import { isDemoMode, DEMO_TOPICS, DEMO_COMMENTS } from '@/lib/demo-mode'
 import { getLatestAnalysis } from '@/lib/analysis'
-import type { ApiResponse } from '@/types'
+import { fail, ok, parseQuery, serverError } from '@/lib/api-helpers'
+import { InsightsQuery } from '@/schemas/api'
 import type { AudienceTopicOutput } from '@/schemas'
 
 export interface LiveInsights {
@@ -28,15 +28,12 @@ interface InsightResponse {
 
 export async function GET(request: NextRequest) {
   // Read the request before the try: this is what tells Next 16 not to prerender this route, and the catch must not swallow it
-  const { searchParams } = new URL(request.url)
+  const query = parseQuery(request, InsightsQuery)
   try {
     const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json<ApiResponse>({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
+    if (!session?.user) return fail('Unauthorized', 401)
 
-    const videoId = searchParams.get('videoId')
-    const channelId = searchParams.get('channelId')
+    const videoId = query.data?.videoId
 
     if (isDemoMode()) {
       // Return demo insight data
@@ -54,28 +51,20 @@ export async function GET(request: NextRequest) {
         isDemo: true,
       }
 
-      return NextResponse.json<ApiResponse<InsightResponse>>({
-        success: true,
-        data: insightData,
-        message: 'Demo insights returned',
-      })
+      return ok<InsightResponse>(insightData, { message: 'Demo insights returned' })
     }
 
     const latest = await getLatestAnalysis(session.user.id)
     // data: null (not 404) so the page can show its "analyze your comments" state
-    return NextResponse.json<ApiResponse<LiveInsights | null>>({
-      success: true,
-      data: latest && {
+    return ok<LiveInsights | null>(
+      latest && {
         topics: latest.topics as unknown as LiveInsights['topics'],
         totalComments: latest.totalComments,
         analyzedAt: (latest.completedAt ?? latest.createdAt).toISOString(),
         isDemo: false,
-      },
-    })
-
+      }
+    )
   } catch (err) {
-    console.error('[GET /api/audience/insights]', err)
-    const message = err instanceof Error ? err.message : 'Internal server error'
-    return NextResponse.json<ApiResponse>({ success: false, error: message }, { status: 500 })
+    return serverError('GET /api/audience/insights', err)
   }
 }

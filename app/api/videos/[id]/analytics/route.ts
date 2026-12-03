@@ -1,24 +1,25 @@
 import { NextRequest } from 'next/server'
 import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
-import { fail, ok, serverError } from '@/lib/api-helpers'
+import { fail, ok, parseQuery, serverError } from '@/lib/api-helpers'
 import { youtubeAccess } from '@/lib/youtube-access'
+import { AnalyticsQuery, VideoIdSchema } from '@/schemas/api'
 import { getVideoAnalytics, type VideoAnalytics } from '@/services/youtube'
 
 /** Real YouTube Analytics for one of the signed-in creator's own videos. Live mode only. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const publishedAt = new URL(request.url).searchParams.get('publishedAt') ?? undefined
+  const query = parseQuery(request, AnalyticsQuery)
   const { id } = await params
   try {
     if (isDemoMode()) return fail('Demo mode shows sample analytics in the page itself.', 400)
-    if (!/^[\w-]{6,20}$/.test(id)) return fail('Invalid video id', 400)
+    if (!VideoIdSchema.safeParse(id).success) return fail('Invalid video id', 400)
+    if (query.error) return query.error
 
     const session = await auth()
     const access = youtubeAccess(session)
     if (access.problem) return fail(access.problem.message, access.problem.status)
-    const token = access.token
 
-    return ok<VideoAnalytics>(await getVideoAnalytics(token, id, publishedAt))
+    return ok<VideoAnalytics>(await getVideoAnalytics(access.token, id, query.data.publishedAt))
   } catch (err) {
     return serverError('GET /api/videos/[id]/analytics', err)
   }

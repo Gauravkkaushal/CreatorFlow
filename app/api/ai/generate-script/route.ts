@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
+import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
+import { GenerateScriptBody } from '@/schemas/api'
 import { generateVideoOutline, generateVideoDescription } from '@/services/ai'
-import type { ApiResponse } from '@/types'
-
 
 interface GenerateScriptResult {
   outline: string[]
@@ -12,28 +12,28 @@ interface GenerateScriptResult {
   cta: string
 }
 
+const CTA = {
+  english: 'If you found this helpful, smash the like button and subscribe for more content! Drop your questions in the comments below.',
+  hinglish: 'Video helpful lagi ho to like karein aur aise hi content ke liye subscribe zaroor karein. Apne questions comments mein drop kijiye!',
+} as const
+
+/** Outline, hook, description and call to action for a video title. Usable without sign-in in demo mode. */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth()
     // Demo mode is intentionally usable without a Google sign-in so visitors
     // can try the writing workflow. Live mode still requires an account.
-    if (!session?.user && !isDemoMode()) {
-      return NextResponse.json<ApiResponse>({ success: false, error: 'Unauthorized' }, { status: 401 })
-    }
+    if (!session?.user && !isDemoMode()) return fail('Unauthorized', 401)
+    const limited = rateLimit(request, 'ai', session?.user?.id)
+    if (limited) return limited
 
-    const body = await request.json()
-    const { title, topic, keywords, language = 'english' } = body
+    const { data, error } = await parseBody(request, GenerateScriptBody)
+    if (error) return error
+    const { title, topic, keywords, language } = data
 
-    if (!title || typeof title !== 'string' || title.trim().length === 0) {
-      return NextResponse.json<ApiResponse>({ success: false, error: 'title is required' }, { status: 400 })
-    }
-    if (language !== 'english' && language !== 'hinglish') {
-      return NextResponse.json<ApiResponse>({ success: false, error: 'language must be english or hinglish' }, { status: 400 })
-    }
-
-    const topicObj = topic ?? {
+    const topicObj = {
       name: title,
-      summary: `Video about: ${title}`,
+      summary: topic ? `Video about: ${topic}` : `Video about: ${title}`,
       commentCount: 0,
       representativeComments: [],
       commonQuestions: [],
@@ -44,23 +44,17 @@ export async function POST(request: NextRequest) {
     }
 
     const [outline, description] = await Promise.all([
-      generateVideoOutline(title.trim(), topicObj, language),
-      generateVideoDescription(title.trim(), [], keywords ?? [], language),
+      generateVideoOutline(title, topicObj, language),
+      generateVideoDescription(title, [], keywords, language),
     ])
 
-    const hook = outline[0] ?? `In this video, we'll cover everything about ${title}.`
-    const localizedCta = language === 'hinglish'
-      ? 'Video helpful lagi ho to like karein aur aise hi content ke liye subscribe zaroor karein. Apne questions comments mein drop kijiye!'
-      : 'If you found this helpful, smash the like button and subscribe for more content! Drop your questions in the comments below.'
-    const result: GenerateScriptResult = { outline, description, hook, cta: localizedCta }
-
-    return NextResponse.json<ApiResponse<GenerateScriptResult>>({
-      success: true,
-      data: result,
+    return ok<GenerateScriptResult>({
+      outline,
+      description,
+      hook: outline[0] ?? `In this video, we'll cover everything about ${title}.`,
+      cta: CTA[language],
     })
   } catch (err) {
-    console.error('[POST /api/ai/generate-script]', err)
-    const message = err instanceof Error ? err.message : 'Internal server error'
-    return NextResponse.json<ApiResponse>({ success: false, error: message }, { status: 500 })
+    return serverError('POST /api/ai/generate-script', err)
   }
 }

@@ -3,11 +3,11 @@ import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
 import { DEMO_INBOX, DEMO_LIBRARY } from '@/lib/demo-creator'
 import { youtubeAccess } from '@/lib/youtube-access'
-import { fail, ok, serverError } from '@/lib/api-helpers'
+import { fail, ok, parseQuery, serverError } from '@/lib/api-helpers'
+import { CommentsQuery } from '@/schemas/api'
 import { getMyVideoComments, getMyVideos } from '@/services/youtube'
 import type { InboxComment } from '@/lib/comments'
 
-const VIDEOS_TO_SCAN = 5
 const COMMENTS_PER_VIDEO = 50
 
 interface InboxData {
@@ -18,17 +18,18 @@ interface InboxData {
 /** Latest top-level comments on the signed-in creator's recent videos. */
 export async function GET(request: NextRequest) {
   // Reading the request marks this route dynamic, so the demo response is never baked into a live build
-  const scan = Math.min(Math.max(Number(new URL(request.url).searchParams.get('videos')) || VIDEOS_TO_SCAN, 1), 10)
+  const query = parseQuery(request, CommentsQuery)
   try {
     if (isDemoMode()) {
       return ok<InboxData>({ comments: DEMO_INBOX, videos: DEMO_LIBRARY.map(({ id, title }) => ({ id, title })) })
     }
+    if (query.error) return query.error
     const session = await auth()
     const access = youtubeAccess(session)
     if (access.problem) return fail(access.problem.message, access.problem.status)
     const token = access.token
 
-    const videos = await getMyVideos(token, scan)
+    const videos = await getMyVideos(token, query.data.videos)
     const comments = (await Promise.all(videos.map((v) => getMyVideoComments(token, v.id, COMMENTS_PER_VIDEO)))).flat()
     return ok<InboxData>({
       comments: comments.map(({ id, videoId, text, authorName, likeCount, publishedAt }) => ({ id, videoId, text, authorName, likeCount, publishedAt })),

@@ -10,6 +10,10 @@ import {
 } from '@/schemas'
 import { z } from 'zod'
 import { templateRepurpose, templateReplies, templateTitles, type RepurposeInput, type RepurposeOutput } from '@/lib/creator-templates'
+import { PublicError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
+
+const log = logger.child({ component: 'ai' })
 
 export interface AIComment {
   id: string
@@ -47,7 +51,10 @@ const AI_TIMEOUT_MS = 60_000
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timeoutId: ReturnType<typeof setTimeout>
   const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error(`AI request timed out after ${ms / 1000}s. Try again, or set GEMINI_MODEL in .env to a faster model.`)), ms)
+    timeoutId = setTimeout(
+      () => reject(new PublicError(`AI request timed out after ${ms / 1000}s. Try again, or set GEMINI_MODEL in .env to a faster model.`, 504, 'ai_timeout')),
+      ms
+    )
   })
   try {
     const result = await Promise.race([promise, timeout])
@@ -59,6 +66,16 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   }
 }
 
+/** HTTP status on errors thrown by the Gemini SDK, if any */
+const statusOf = (e: unknown): number | undefined =>
+  typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : undefined
+
+/** Retrying a bad request or a bad key only wastes time; retry network errors, 429 and 5xx. */
+const isRetryable = (e: unknown) => {
+  const status = statusOf(e)
+  return status === undefined || status === 429 || status >= 500
+}
+
 async function retry<T>(fn: () => Promise<T>, maxRetries = 2, delayMs = 1000): Promise<T> {
   let lastError: Error = new Error('Unknown error')
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -66,13 +83,31 @@ async function retry<T>(fn: () => Promise<T>, maxRetries = 2, delayMs = 1000): P
       return await fn()
     } catch (e) {
       lastError = e instanceof Error ? e : new Error(String(e))
-      if (attempt < maxRetries) {
+      if (attempt < maxRetries && isRetryable(e)) {
         await new Promise((r) => setTimeout(r, delayMs * (attempt + 1)))
+      } else {
+        break
       }
     }
   }
   throw lastError
 }
+
+/** Turn a Gemini SDK failure into a message the creator can act on; the raw error goes to the log. */
+function toPublicAIError(e: unknown): Error {
+  if (e instanceof PublicError) return e
+  const status = statusOf(e)
+  log.error('gemini request failed', { status, err: e })
+  if (status === 429) return new PublicError('The AI service is out of quota or busy. Try again in a minute.', 429, 'ai_quota')
+  if (status === 400 || status === 401 || status === 403) {
+    return new PublicError('The AI service rejected the request. Check GEMINI_API_KEY and GEMINI_MODEL in .env.', 502, 'ai_config')
+  }
+  return new PublicError('The AI service is unavailable right now. Try again shortly.', 502, 'ai_unavailable')
+}
+
+/** Thrown when the model answers but not in the shape we asked for. */
+const unreadable = (what: string) =>
+  new PublicError(`The AI returned ${what} in a format we could not read. Please try again.`, 502, 'ai_bad_output')
 
 /**
  * Sanitize comment text to prevent prompt injection.
@@ -140,11 +175,12 @@ class GeminiAdapter implements AIProvider {
     const request = json
       ? { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { ...GENERATION_CONFIG, responseMimeType: 'application/json' } }
       : prompt
-    const result = await withTimeout(
-      retry(() => this.model.generateContent(request)),
-      AI_TIMEOUT_MS
-    )
-    return result.response.text()
+    try {
+      const result = await withTimeout(retry(() => this.model.generateContent(request)), AI_TIMEOUT_MS)
+      return result.response.text()
+    } catch (e) {
+      throw toPublicAIError(e)
+    }
   }
 
   async analyzeComments(comments: AIComment[], videoTitle: string): Promise<AnalysisOutput> {
@@ -202,8 +238,8 @@ Return at most 8 topics. Sort by priorityScore descending. Output JSON only, no 
     const validated = AnalysisOutputSchema.safeParse(parsed)
 
     if (!validated.success) {
-      console.error('AI analysis output validation failed:', validated.error.issues)
-      throw new Error('AI returned unexpected format for comment analysis')
+      log.warn('analysis output failed validation', { issues: validated.error.issues.slice(0, 5) })
+      throw unreadable('the comment analysis')
     }
 
     return validated.data
@@ -257,7 +293,7 @@ Output JSON only.`
     const validated = ContentIdeasAISchema.safeParse(parsed)
 
     if (!validated.success) {
-      throw new Error('AI returned unexpected format for content ideas')
+      throw unreadable('content ideas')
     }
 
     return validated.data.ideas
@@ -277,7 +313,7 @@ Output JSON array only.`
 
     const raw = await this.generate(prompt)
     const parsed = parseJSON<string[]>(raw)
-    if (!Array.isArray(parsed)) throw new Error('Invalid outline format')
+    if (!Array.isArray(parsed)) throw unreadable('the outline')
     return parsed.slice(0, 20)
   }
 
@@ -330,7 +366,7 @@ Make sections add up to approximately ${duration} minutes. Output JSON only.`
     const parsed = parseJSON<unknown>(raw)
     const validated = LivestreamAgendaAISchema.safeParse(parsed)
 
-    if (!validated.success) throw new Error('Invalid livestream agenda format')
+    if (!validated.success) throw unreadable('the livestream agenda')
     return validated.data
   }
 
@@ -375,7 +411,7 @@ ${language === 'hinglish' ? '- Write in natural Hinglish (Roman script) where it
 Return a JSON array of 10 strings only.`
     const raw = await this.generate(prompt, true)
     const validated = TitleIdeasSchema.safeParse(parseJSON<unknown>(raw))
-    if (!validated.success) throw new Error('AI returned unexpected format for title ideas')
+    if (!validated.success) throw unreadable('title ideas')
     return validated.data
   }
 
@@ -400,7 +436,7 @@ Return JSON only, in this exact shape:
 Give exactly 3 shorts. No emoji.`
     const raw = await this.generate(prompt, true)
     const validated = RepurposeSchema.safeParse(parseJSON<unknown>(raw))
-    if (!validated.success) throw new Error('AI returned unexpected format for repurposed posts')
+    if (!validated.success) throw unreadable('the repurposed posts')
     return validated.data
   }
 }
@@ -529,7 +565,7 @@ export function getAIProvider(): AIProvider {
     _aiProvider = new GeminiAdapter(apiKey)
   } else {
     // Falling back to demo output here would save fake insights as the user's real data
-    throw new Error('GEMINI_API_KEY is not set. Add it to .env to use AI features.')
+    throw new PublicError('GEMINI_API_KEY is not set. Add it to .env to use AI features.', 503, 'ai_not_configured')
   }
 
   return _aiProvider
