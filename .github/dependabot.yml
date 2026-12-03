@@ -12,6 +12,11 @@ updates:
         update-types: [minor, patch]
       next:
         patterns: [next, eslint-config-next, react, react-dom, '@types/react*']
+    ignore:
+      # @auth/mongodb-adapter declares a peer dependency on mongodb ^6, so v7 cannot install.
+      # mongoose already brings its own mongodb 7 driver. Revisit when the adapter supports 7.
+      - dependency-name: mongodb
+        versions: ['>=7']
     commit-message:
       prefix: deps
 
