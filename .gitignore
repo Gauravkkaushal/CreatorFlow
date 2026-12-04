@@ -46,3 +46,8 @@ AGENTS.md
 
 #doc
 docs
+
+# Cloudflare / OpenNext
+.open-next
+.wrangler
+.dev.vars*

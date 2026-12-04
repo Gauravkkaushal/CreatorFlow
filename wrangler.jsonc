@@ -1,0 +1,20 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "creatorflow",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{ "binding": "WORKER_SELF_REFERENCE", "service": "creatorflow" }
+	],
+	"images": { "binding": "IMAGES" },
+	// Secrets (GOOGLE_CLIENT_SECRET, NEXTAUTH_SECRET, MONGODB_URI, GEMINI_API_KEY) go in via `wrangler secret put`, never here
+	"vars": {
+		"DEMO_MODE": "true",
+		"AUTH_TRUST_HOST": "true"
+	}
+}

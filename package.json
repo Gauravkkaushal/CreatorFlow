@@ -21,7 +21,9 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:ci": "jest --ci --coverage",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run lint && npm run typecheck && npm test",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.3",
@@ -40,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/turbopack": "^4",
     "@types/jest": "^30.0.0",
     "@types/node": "^26",
@@ -51,7 +54,8 @@
     "jest-environment-jsdom": "^30.5.2",
     "tailwindcss": "^4",
     "ts-jest": "^29.4.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "glob": "^15.0.0",
