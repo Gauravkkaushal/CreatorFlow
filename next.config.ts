@@ -6,8 +6,9 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image (node server.js, no node_modules copy)
   output: "standalone",
   poweredByHeader: false,
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components hang every page on Cloudflare Workers (OpenNext doesn't support them yet), so the cf build turns them off
+  cacheComponents: !process.env.CF_BUILD,
+  partialPrefetching: !process.env.CF_BUILD,
   turbopack: {
     rules: {
       "*.css": {

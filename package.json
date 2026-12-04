@@ -22,8 +22,8 @@
     "test:coverage": "jest --coverage",
     "test:ci": "jest --ci --coverage",
     "check": "npm run lint && npm run typecheck && npm test",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "cf:build": "CF_BUILD=1 opennextjs-cloudflare build",
+    "cf:deploy": "CF_BUILD=1 opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.11.3",
