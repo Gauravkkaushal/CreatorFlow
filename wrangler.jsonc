@@ -12,9 +12,12 @@
 		{ "binding": "WORKER_SELF_REFERENCE", "service": "creatorflow" }
 	],
 	"images": { "binding": "IMAGES" },
-	// Secrets (GOOGLE_CLIENT_SECRET, NEXTAUTH_SECRET, MONGODB_URI, GEMINI_API_KEY) go in via `wrangler secret put`, never here
+	// Secrets (GOOGLE_CLIENT_ID/SECRET, AUTH_SECRET, MONGODB_URI, GEMINI_API_KEY) go in via `wrangler secret`, never here.
+	// NEXT_PUBLIC_DEMO_MODE is baked in at build time; it's repeated here because lib/auth.ts checks both match at runtime.
 	"vars": {
-		"DEMO_MODE": "true",
-		"AUTH_TRUST_HOST": "true"
+		"DEMO_MODE": "false",
+		"NEXT_PUBLIC_DEMO_MODE": "false",
+		"AUTH_TRUST_HOST": "true",
+		"AUTH_URL": "https://creatorflow.gaurav457th.workers.dev"
 	}
 }
