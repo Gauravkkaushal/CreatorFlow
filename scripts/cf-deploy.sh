@@ -20,7 +20,7 @@ else git clone -q -b cloudflare-deploy "$SRC" "$W"; fi
 cd "$W"
 npm ci --no-audit --no-fund 2>&1 | tail -3
 # NEXT_PUBLIC_* values are baked into the browser bundle here, so they must match wrangler.jsonc's vars
-export CF_BUILD=1 DEMO_MODE=false NEXT_PUBLIC_DEMO_MODE=false NEXT_TELEMETRY_DISABLED=1 \
+export CF_BUILD=1 DEMO_MODE=true NEXT_PUBLIC_DEMO_MODE=true NEXT_TELEMETRY_DISABLED=1 \
   NEXT_PUBLIC_APP_URL=https://creatorflow.gaurav457th.workers.dev
 npx opennextjs-cloudflare build 2>&1 | tail -25
 npx opennextjs-cloudflare deploy
