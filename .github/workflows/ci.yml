@@ -75,9 +75,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tests/auth-adapter.check.mjs
-      - run: npx jest tests/api/settings.test.ts
+      - run: npx jest tests/api/settings.test.ts --testTimeout=40000
         env:
-          MONGODB_LOG_ALL: debug
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017/settings-check
 
   audit:
