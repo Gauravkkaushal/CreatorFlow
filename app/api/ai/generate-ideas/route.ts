@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
 import { GenerateIdeasBody } from '@/schemas/api'
 import { generateContentIdeas } from '@/services/ai'
+import { writingStyle } from '@/lib/writing-style'
 import type { AIContentIdeaOutput } from '@/types'
 
 /** Content ideas for a topic the creator types in. */
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
       tone && `Tone: ${tone}`,
       targetAudience && `Target audience: ${targetAudience}`,
       format && `Preferred format: ${format}`,
+      await writingStyle(session.user.id),
     ]
       .filter(Boolean)
       .join('. ')

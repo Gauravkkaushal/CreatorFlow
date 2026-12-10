@@ -4,6 +4,7 @@ import { isDemoMode, DEMO_VIDEOS } from '@/lib/demo-mode'
 import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
 import { OptimizeVideoBody } from '@/schemas/api'
 import { generateContentIdeas } from '@/services/ai'
+import { writingStyle } from '@/lib/writing-style'
 
 interface SEOOptimizationResult {
   titles: string[]
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
       suggestedIdeas: [videoTitle],
       priorityScore: 85,
       scoreExplanation: 'User-requested optimization',
-    })
+    }, await writingStyle(session.user.id))
     const firstIdea = ideas[0]
 
     const titles = firstIdea

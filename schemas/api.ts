@@ -77,6 +77,10 @@ export const OptimizeVideoBody = z
   })
   .refine((b) => b.title || b.videoId, { message: 'title or videoId is required' })
 
+// ─── Settings ────────────────────────────────────────────────────────────────
+
+export const PersonaBody = z.object({ niche: text(100), tone: text(100), targetAudience: text(200) })
+
 // ─── Comments ────────────────────────────────────────────────────────────────
 
 export const ReplyDraftsBody = z.object({

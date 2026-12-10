@@ -4,6 +4,7 @@ import { isDemoMode } from '@/lib/demo-mode'
 import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
 import { TitleIdeasBody } from '@/schemas/api'
 import { generateTitleIdeas } from '@/services/ai'
+import { writingStyle } from '@/lib/writing-style'
 
 /** Ten title ideas for a topic. Usable without sign-in in demo mode. */
 export async function POST(request: NextRequest) {
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await parseBody(request, TitleIdeasBody)
     if (error) return error
 
-    const titles = await generateTitleIdeas(data.topic, data.keyword, data.language)
+    const titles = await generateTitleIdeas(data.topic, data.keyword, data.language, await writingStyle(session?.user?.id))
     return ok({ titles })
   } catch (err) {
     return serverError('POST /api/ai/titles', err)

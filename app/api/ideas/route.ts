@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse, connection } from 'next/server'
 import mongoose from 'mongoose'
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
-import connectDB from '@/lib/mongodb'
 import ContentIdea from '@/models/ContentIdea'
 import type { ApiResponse } from '@/types'
-import { describeIssue, serverError } from '@/lib/api-helpers'
+import { describeIssue, fail, serverError } from '@/lib/api-helpers'
+import { requireUser } from '@/lib/require-user'
 
 /**
  * Content ideas back three pages: the planner (all ideas), the calendar
@@ -30,19 +29,6 @@ const IdeaFields = z.object({
 })
 const CreateSchema = IdeaFields.partial().required({ title: true })
 const UpdateSchema = IdeaFields.partial().extend({ id: z.string().refine(mongoose.isValidObjectId, 'Invalid id') })
-
-const fail = (error: string, status: number) => NextResponse.json<ApiResponse>({ success: false, error }, { status })
-
-/** The signed-in user's database id, or an error response. */
-async function requireUser(): Promise<string | NextResponse> {
-  const session = await auth()
-  if (!session?.user) return fail('Unauthorized', 401)
-  if (!mongoose.isValidObjectId(session.user.id)) {
-    return fail('Your account is not linked to the database yet. Make sure MONGODB_URI is set, then sign out and sign in again.', 400)
-  }
-  if (!(await connectDB())) return fail('MONGODB_URI is empty in .env, so ideas cannot be saved.', 500)
-  return session.user.id
-}
 
 export async function GET() {
   // Per-user data: opt out of prerendering before the try, so the catch cannot swallow Next's signal

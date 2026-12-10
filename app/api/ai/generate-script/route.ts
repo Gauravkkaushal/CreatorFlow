@@ -4,6 +4,7 @@ import { isDemoMode } from '@/lib/demo-mode'
 import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
 import { GenerateScriptBody } from '@/schemas/api'
 import { generateVideoOutline, generateVideoDescription } from '@/services/ai'
+import { writingStyle } from '@/lib/writing-style'
 
 interface GenerateScriptResult {
   outline: string[]
@@ -43,9 +44,10 @@ export async function POST(request: NextRequest) {
       scoreExplanation: 'User-provided title',
     }
 
+    const style = await writingStyle(session?.user?.id)
     const [outline, description] = await Promise.all([
-      generateVideoOutline(title, topicObj, language),
-      generateVideoDescription(title, [], keywords, language),
+      generateVideoOutline(title, topicObj, language, style),
+      generateVideoDescription(title, [], keywords, language, style),
     ])
 
     return ok<GenerateScriptResult>({
