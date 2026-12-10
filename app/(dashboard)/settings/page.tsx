@@ -1,109 +1,88 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useSession } from 'next-auth/react'
+import { useState } from 'react'
+import { signIn, useSession } from 'next-auth/react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiCall } from '@/lib/use-insights'
 import { useMyChannel } from '@/lib/use-creator'
 import { isClientDemoMode } from '@/lib/demo-mode'
-import {
-  User,
-  PenLine,
-  Key,
-  Eye,
-  EyeOff,
-  Save,
-  Bell,
-  Shield,
-  CheckCircle2,
-  Info,
-} from 'lucide-react'
+import { User, Save, Shield, CheckCircle2 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 
-type TabKey = 'profile' | 'ai' | 'notifications' | 'security'
+type TabKey = 'profile' | 'security'
+type Persona = { niche: string; tone: string; targetAudience: string }
 
 const TABS: { key: TabKey; label: string; icon: typeof User }[] = [
   { key: 'profile', label: 'Profile & Persona', icon: User },
-  { key: 'ai', label: 'AI Preferences', icon: PenLine },
-  { key: 'notifications', label: 'Notifications', icon: Bell },
   { key: 'security', label: 'Security', icon: Shield },
 ]
 
-const AI_MODELS = [
-  { id: 'gemini-1.5-flash', label: 'Gemini 1.5 Flash', desc: 'Fast. Best for quick comment analysis', badge: 'Default' },
-  { id: 'gemini-1.5-pro', label: 'Gemini 1.5 Pro', desc: 'More capable on complex analysis, but slower', badge: 'Pro' },
-]
+const DEMO_PERSONA: Persona = {
+  niche: 'Web Development & Programming Tutorials',
+  tone: 'Educational & Engaging',
+  targetAudience: 'Intermediate JavaScript & Python developers',
+}
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('profile')
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [showApiKey, setShowApiKey] = useState(false)
+  const [securityNotice, setSecurityNotice] = useState<string | null>(null)
 
-  // Profile form
   const isDemo = isClientDemoMode()
   const { data: session } = useSession()
   const { channel } = useMyChannel()
-  const [name, setName] = useState(isDemo ? 'TechCreator Pro' : '')
-  const [email, setEmail] = useState(isDemo ? 'creator@example.com' : '')
-  const [channelName, setChannelName] = useState(isDemo ? 'TechCreator Pro' : '')
+  const name = isDemo ? 'TechCreator Pro' : session?.user?.name
+  const email = isDemo ? 'creator@example.com' : session?.user?.email
 
-  // Live mode: start from the signed-in Google account and YouTube channel, never the sample persona
-  useEffect(() => {
-    if (isDemo) return
-    if (session?.user?.name) setName((v) => v || session.user.name!)
-    if (session?.user?.email) setEmail((v) => v || session.user.email!)
-    if (channel?.channelTitle) setChannelName((v) => v || channel.channelTitle)
-  }, [isDemo, session, channel])
-  const [tone, setTone] = useState('Educational & Engaging')
-  const [targetAudience, setTargetAudience] = useState('Intermediate JavaScript & Python developers')
-  const [niche, setNiche] = useState('Web Development & Programming Tutorials')
-  const [timezone, setTimezone] = useState('America/New_York')
+  const queryClient = useQueryClient()
+  const saved = useQuery({ queryKey: ['settings'], queryFn: () => apiCall<Persona>('/api/settings'), enabled: !isDemo, staleTime: Infinity })
+  const [edits, setEdits] = useState<Partial<Persona>>({})
+  const persona = isDemo ? DEMO_PERSONA : saved.data && { ...saved.data, ...edits }
+  const save = useMutation({
+    mutationFn: (body: Persona) =>
+      apiCall<Persona>('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['settings'], data)
+      setEdits({})
+    },
+  })
 
-  // AI prefs
-  const [selectedModel, setSelectedModel] = useState('gemini-1.5-flash')
-  const [geminiKey, setGeminiKey] = useState('')
-  const [demoMode, setDemoMode] = useState(isClientDemoMode())
-  const [ideaCount, setIdeaCount] = useState(3)
-
-  // Notifications
-  const [emailNotifs, setEmailNotifs] = useState(true)
-  const [weeklyDigest, setWeeklyDigest] = useState(true)
-  const [newTopicAlert, setNewTopicAlert] = useState(false)
-  const [securityNotice, setSecurityNotice] = useState<string | null>(null)
-
-  const handleSave = () => {
-    setSaving(true)
-    setTimeout(() => {
-      setSaving(false)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
-    }, 1200)
-  }
+  const personaField = (key: keyof Persona) => ({
+    id: `settings-${key}`,
+    value: persona?.[key] ?? '',
+    disabled: isDemo || !persona || save.isPending,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      save.reset()
+      setEdits((prev) => ({ ...prev, [key]: e.target.value }))
+    },
+  })
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Settings"
-        description="Your profile, AI preferences and account"
+        description="Your channel persona and account"
         actions={
-          <>
-          {saved && (
-            <span role="status" className="flex items-center gap-1.5 text-[13px] text-fg-2">
-              <CheckCircle2 className="h-4 w-4 text-positive" strokeWidth={1.5} /> Changes saved
-            </span>
-          )}
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="btn btn-primary"
-          >
-            {saving ? (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            ) : (
-              <Save className="w-4 h-4" strokeWidth={1.5} />
-            )}
-            {saving ? 'Saving' : 'Save changes'}
-          </button>
-          </>
+          activeTab === 'profile' && (
+            <>
+              {save.isSuccess && (
+                <span role="status" className="flex items-center gap-1.5 text-[13px] text-fg-2">
+                  <CheckCircle2 className="h-4 w-4 text-positive" strokeWidth={1.5} /> Changes saved
+                </span>
+              )}
+              <button
+                onClick={() => persona && save.mutate(persona)}
+                disabled={isDemo || save.isPending || Object.keys(edits).length === 0}
+                className="btn btn-primary"
+              >
+                {save.isPending ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                ) : (
+                  <Save className="w-4 h-4" strokeWidth={1.5} />
+                )}
+                {save.isPending ? 'Saving' : 'Save changes'}
+              </button>
+            </>
+          )
         }
       />
 
@@ -136,228 +115,42 @@ export default function SettingsPage() {
             <div className="surface overflow-hidden">
               <div className="border-b border-line px-6 py-5">
                 <h2 className="text-base font-medium text-fg">Profile & channel persona</h2>
-                <p className="mt-0.5 text-[13px] text-fg-3">Used to match scripts and titles to your channel</p>
+                <p className="mt-0.5 text-[13px] text-fg-3">
+                  {isDemo ? 'This is a sample persona. Use your own channel to set and save yours' : 'Scripts, titles and replies are written to match this'}
+                </p>
               </div>
               <div className="space-y-5 p-6">
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="settings-name" className="label">Full name</label>
-                    <input id="settings-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="settings-email" className="label">Email</label>
-                    <input id="settings-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                </div>
+                {saved.error && <p role="alert" className="text-[13px] text-negative">Could not load your settings: {saved.error.message}</p>}
+                {save.error && <p role="alert" className="text-[13px] text-negative">Not saved: {save.error.message}</p>}
 
-                <div>
-                  <label htmlFor="settings-channelName" className="label">Channel name</label>
-                  <input id="settings-channelName"
-                    type="text"
-                    value={channelName}
-                    onChange={(e) => setChannelName(e.target.value)}
-                    className="field"
-                  />
-                </div>
+                {/* These come from Google and YouTube, so they are changed there */}
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  {[
+                    ['Name', name],
+                    ['Email', email],
+                    ['Channel', channel?.channelTitle],
+                  ].map(([label, value]) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="label">{label}</dt>
+                      <dd className="truncate text-sm text-fg">{value || 'Not connected'}</dd>
+                    </div>
+                  ))}
+                </dl>
 
                 <div>
                   <label htmlFor="settings-niche" className="label">Content niche</label>
-                  <input id="settings-niche"
-                    type="text"
-                    value={niche}
-                    onChange={(e) => setNiche(e.target.value)}
-                    placeholder="Web Development & Programming"
-                    className="field"
-                  />
+                  <input type="text" maxLength={100} placeholder="Web Development & Programming" className="field" {...personaField('niche')} />
                 </div>
 
                 <div>
                   <label htmlFor="settings-tone" className="label">Channel tone & style</label>
-                  <input id="settings-tone"
-                    type="text"
-                    value={tone}
-                    onChange={(e) => setTone(e.target.value)}
-                    placeholder="Educational & Engaging, Casual & Fun"
-                    className="field"
-                  />
-                  <p className="mt-1.5 text-[13px] text-fg-3">Scripts and titles are written in this tone</p>
+                  <input type="text" maxLength={100} placeholder="Educational & Engaging, Casual & Fun" className="field" {...personaField('tone')} />
                 </div>
 
                 <div>
                   <label htmlFor="settings-targetAudience" className="label">Target audience demographics</label>
-                  <textarea id="settings-targetAudience"
-                    rows={2}
-                    value={targetAudience}
-                    onChange={(e) => setTargetAudience(e.target.value)}
-                    placeholder="Intermediate JavaScript developers aged 22-35"
-                    className="field resize-none"
-                  />
+                  <textarea rows={2} maxLength={200} placeholder="Intermediate JavaScript developers aged 22-35" className="field resize-none" {...personaField('targetAudience')} />
                 </div>
-
-                <div>
-                  <label htmlFor="settings-timezone" className="label">Timezone</label>
-                  <select id="settings-timezone"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="field"
-                  >
-                    {['America/New_York', 'America/Los_Angeles', 'America/Chicago', 'Europe/London', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney'].map((tz) => (
-                      <option key={tz} value={tz}>{tz}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* AI Preferences */}
-          {activeTab === 'ai' && (
-            <div className="space-y-4">
-              <div className="surface overflow-hidden">
-                <div className="border-b border-line px-6 py-5">
-                  <h2 className="text-base font-medium text-fg">AI model preferences</h2>
-                  <p className="mt-0.5 text-[13px] text-fg-3">Used for comment analysis and writing</p>
-                </div>
-                <div className="space-y-2 p-6">
-                  {AI_MODELS.map((model) => (
-                    <label
-                      key={model.id}
-                      className={`flex cursor-pointer items-center gap-4 rounded-lg border p-4 transition-colors ${
-                        selectedModel === model.id
-                          ? 'border-accent-ink/50 bg-accent-soft'
-                          : 'border-line hover:border-line-strong'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="ai-model"
-                        value={model.id}
-                        checked={selectedModel === model.id}
-                        onChange={() => setSelectedModel(model.id)}
-                        className="accent-[#e5002e]"
-                      />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-fg">{model.label}</span>
-                          {model.badge === 'Default' && <span className="tag">Default</span>}
-                        </div>
-                        <p className="mt-0.5 text-[13px] text-fg-3">{model.desc}</p>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="surface overflow-hidden">
-                <div className="border-b border-line px-6 py-5">
-                  <h2 className="text-base font-medium text-fg">API key management</h2>
-                </div>
-                <div className="space-y-5 p-6">
-                  <div className="flex items-start gap-3 rounded-lg border border-line bg-canvas p-3">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-fg-3" strokeWidth={1.5} />
-                    <p className="text-[13px] leading-5 text-fg-2">Keys set here override environment variables. In production, keep them in <code className="rounded bg-raised px-1 font-mono text-xs">.env.local</code> instead.</p>
-                  </div>
-                  <div>
-                    <label htmlFor="settings-gemini-key" className="label">Gemini API key</label>
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <Key className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" strokeWidth={1.5} />
-                        <input
-                          id="settings-gemini-key"
-                          type={showApiKey ? 'text' : 'password'}
-                          value={geminiKey}
-                          onChange={(e) => setGeminiKey(e.target.value)}
-                          placeholder="AIza"
-                          className="field pl-9 font-mono"
-                        />
-                      </div>
-                      <button
-                        onClick={() => setShowApiKey(!showApiKey)}
-                        aria-label={showApiKey ? 'Hide key' : 'Show key'}
-                        className="btn btn-secondary w-9 px-0"
-                      >
-                        {showApiKey ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="settings-idea-count" className="label">Ideas per generation</label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        id="settings-idea-count"
-                        type="range"
-                        min={1} max={5} step={1}
-                        value={ideaCount}
-                        onChange={(e) => setIdeaCount(Number(e.target.value))}
-                        className="flex-1 accent-[#e5002e]"
-                      />
-                      <span className="w-6 text-center font-mono text-sm text-fg tabular-nums">{ideaCount}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Demo mode toggle */}
-              <div className="surface px-6 py-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-medium text-fg">Demo mode</h3>
-                    <p className="mt-0.5 text-[13px] text-fg-3">Use sample data instead of your channel</p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={demoMode}
-                      onChange={(e) => setDemoMode(e.target.checked)}
-                      aria-label="Demo mode"
-                      className="sr-only peer"
-                    />
-                    <div className="relative h-6 w-11 rounded-full bg-hover transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-ink after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-fg after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
-                  </label>
-                </div>
-                {demoMode && (
-                  <p className="mt-3 text-[13px] text-fg-3">
-                    Demo mode is on. Turn it off to use your own channel
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Notifications */}
-          {activeTab === 'notifications' && (
-            <div className="surface overflow-hidden">
-              <div className="border-b border-line px-6 py-5">
-                <h2 className="text-base font-medium text-fg">Notification preferences</h2>
-              </div>
-              <div className="divide-y divide-line">
-                {[
-                  { label: 'Email notifications', sub: 'Receive updates about new audience topics', value: emailNotifs, setter: setEmailNotifs },
-                  { label: 'Weekly content digest', sub: 'Summary of insights and ideas every Monday', value: weeklyDigest, setter: setWeeklyDigest },
-                  { label: 'New topic alerts', sub: 'Get notified when a high-priority topic is detected', value: newTopicAlert, setter: setNewTopicAlert },
-                ].map(({ label, sub, value, setter }) => (
-                  <div key={label} className="flex items-center justify-between gap-4 px-6 py-4">
-                    <div>
-                      <p className="text-sm text-fg">{label}</p>
-                      <p className="mt-0.5 text-[13px] text-fg-3">{sub}</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" checked={value} onChange={(e) => setter(e.target.checked)} aria-label={label} className="sr-only peer" />
-                      <div className="relative h-6 w-11 rounded-full bg-hover transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-ink after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-fg after:transition-transform after:content-[''] peer-checked:after:translate-x-5" />
-                    </label>
-                  </div>
-                ))}
               </div>
             </div>
           )}
@@ -382,7 +175,7 @@ export default function SettingsPage() {
                       <p className="text-sm text-fg">YouTube access</p>
                       <p className="mt-0.5 text-[13px] text-fg-3">Revoke access and sign in again</p>
                     </div>
-                    <button onClick={() => setSecurityNotice('YouTube access reset started. Sign in again to reconnect your channel.')} className="btn btn-secondary btn-sm shrink-0">
+                    <button onClick={() => signIn('google', { callbackUrl: '/settings' })} className="btn btn-secondary btn-sm shrink-0">
                       Reconnect
                     </button>
                   </div>

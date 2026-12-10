@@ -75,6 +75,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node tests/auth-adapter.check.mjs
+      - run: npx jest tests/api/settings.test.ts
+        env:
+          # the MongoDB driver loads a module with import(), which Jest refuses without this
+          NODE_OPTIONS: --experimental-vm-modules
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/settings-check
 
   audit:
     name: Dependency audit

@@ -4,6 +4,7 @@ import { isDemoMode } from '@/lib/demo-mode'
 import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
 import { ReplyDraftsBody } from '@/schemas/api'
 import { suggestCommentReplies } from '@/services/ai'
+import { writingStyle } from '@/lib/writing-style'
 
 /** Three AI reply drafts for one comment. Usable without sign-in in demo mode. */
 export async function POST(request: NextRequest) {
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await parseBody(request, ReplyDraftsBody)
     if (error) return error
 
-    const replies = await suggestCommentReplies(data.comment, data.videoTitle, data.authorName)
+    const replies = await suggestCommentReplies(data.comment, data.videoTitle, data.authorName, await writingStyle(session?.user?.id))
     return ok({ replies })
   } catch (err) {
     return serverError('POST /api/comments/replies', err)

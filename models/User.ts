@@ -6,6 +6,8 @@ export interface IUser extends Document {
   image?: string
   googleId?: string
   timezone: string
+  /** Channel persona from the Settings page, used by the AI writing tools */
+  persona?: { niche?: string; tone?: string; targetAudience?: string }
   emailVerified?: Date
   createdAt: Date
   updatedAt: Date
@@ -25,6 +27,7 @@ const UserSchema = new Schema<IUser>(
     image: { type: String },
     googleId: { type: String, sparse: true, index: true },
     timezone: { type: String, default: 'UTC' },
+    persona: { type: new Schema({ niche: String, tone: String, targetAudience: String }, { _id: false }) },
     emailVerified: { type: Date },
   },
   { timestamps: true }

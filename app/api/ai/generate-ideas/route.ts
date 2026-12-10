@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth'
 import { fail, ok, parseBody, rateLimit, serverError } from '@/lib/api-helpers'
 import { GenerateIdeasBody } from '@/schemas/api'
 import { generateContentIdeas } from '@/services/ai'
+import { writingStyle } from '@/lib/writing-style'
 import type { AIContentIdeaOutput } from '@/types'
 
 /** Content ideas for a topic the creator types in. */
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
       .filter(Boolean)
       .join('. ')
 
-    const ideas: AIContentIdeaOutput[] = await generateContentIdeas(topicObj, context || undefined)
+    const ideas: AIContentIdeaOutput[] = await generateContentIdeas(topicObj, context || undefined, await writingStyle(session.user.id))
     return ok(ideas, { message: `Generated ${ideas.length} content idea(s)` })
   } catch (err) {
     return serverError('POST /api/ai/generate-ideas', err)
