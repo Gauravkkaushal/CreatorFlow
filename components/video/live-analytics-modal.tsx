@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, Loader2, PenLine, X } from 'lucide-react'
 import { apiCall } from '@/lib/use-insights'
 import { formatDate, formatNumber } from '@/lib/utils'
 import { VideoThumb } from '@/components/ui/video-thumb'
 import type { VideoAnalytics } from '@/services/youtube'
+import { Modal } from '@/components/ui/modal'
 import type { YouTubeVideo } from '@/types'
 
 const duration = (seconds: number) => {
@@ -43,12 +43,6 @@ export function LiveAnalyticsModal({ video, onClose, onOptimize }: { video: YouT
     retry: false,
   })
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   const t = query.data?.totals
   const metrics = t
     ? [
@@ -62,8 +56,8 @@ export function LiveAnalyticsModal({ video, onClose, onOptimize }: { video: YouT
     : []
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={`Analytics for ${video.title}`} className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-line bg-card">
+    <Modal label={`Analytics for ${video.title}`} onClose={onClose}>
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-line bg-card">
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5 sm:px-6">
           <div className="flex min-w-0 gap-3">
             <div className="h-11 w-20 shrink-0 overflow-hidden rounded-md"><VideoThumb src={video.thumbnailUrl} title={video.title} className="p-1.5 [&>span:last-child]:text-[9px]" /></div>
@@ -113,6 +107,6 @@ export function LiveAnalyticsModal({ video, onClose, onOptimize }: { video: YouT
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

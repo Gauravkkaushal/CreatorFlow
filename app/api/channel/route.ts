@@ -16,6 +16,8 @@ export async function GET(request: NextRequest) {
 
     const session = await auth()
     if (!session?.user) return fail('Unauthorized', 401)
+    const limited = rateLimit(request, 'read', session.user.id)
+    if (limited) return limited
     const access = youtubeAccess(session)
     if (access.problem) return fail(access.problem.message, access.problem.status)
 

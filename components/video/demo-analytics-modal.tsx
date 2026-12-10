@@ -5,6 +5,7 @@ import { Clock, ExternalLink, Eye, Gauge, MousePointerClick, PenLine, ThumbsUp, 
 import { DEMO_VIDEOS } from '@/lib/demo-mode'
 import { formatDate, formatNumber } from '@/lib/utils'
 import { VideoThumb } from '@/components/ui/video-thumb'
+import { Modal } from '@/components/ui/modal'
 import type { YouTubeVideo } from '@/types'
 
 /*
@@ -113,7 +114,7 @@ export function DemoAnalyticsModal({ video, onClose, onOptimize }: Props) {
   }
   const activeAnalytics = tabContent[tab]
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3" onClick={(event) => event.target === event.currentTarget && onClose()}>
+    <Modal label={`Analytics for ${video.title}`} onClose={onClose}>
         <div className="w-full max-w-5xl overflow-hidden rounded-xl border border-line bg-card">
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5 sm:px-6">
             <div className="flex min-w-0 gap-3">
@@ -151,6 +152,6 @@ export function DemoAnalyticsModal({ video, onClose, onOptimize }: Props) {
             </div>
           </div>
         </div>
-    </div>
+    </Modal>
   )
 }

@@ -22,7 +22,8 @@ const IdeaFields = z.object({
   draftDescription: z.string().max(5000),
   hook: z.string().max(1000),
   cta: z.string().max(1000),
-  notes: z.string().max(2000),
+  // Script studio saves the whole script here
+  notes: z.string().max(50_000),
   sourceTopicName: z.string().max(200),
   // null removes the idea from the calendar
   scheduledDate: z.iso.datetime().nullable(),

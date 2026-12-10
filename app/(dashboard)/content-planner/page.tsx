@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import {
   ArrowRight,
   Clock3,
@@ -11,6 +10,7 @@ import {
   PenLine,
   X,
 } from 'lucide-react'
+import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/ui/page-header'
 import { DEMO_CONTENT_IDEAS, DEMO_TOPICS, isClientDemoMode } from '@/lib/demo-mode'
 import { useInsights } from '@/lib/use-insights'
@@ -289,11 +289,8 @@ export default function ContentPlannerPage() {
         </div>
       </section>
 
-      {showGenerator && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
-          onClick={(event) => event.target === event.currentTarget && setShowGenerator(false)}
-        >
+      {showGenerator && (
+        <Modal label="New video idea" onClose={() => setShowGenerator(false)}>
           <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-card">
             <div className="shrink-0 flex items-center justify-between border-b border-line p-5">
               <div><h2 className="text-base font-medium text-fg">New video idea</h2><p className="mt-0.5 text-[13px] text-fg-3">Start from a viewer request or any topic you want to cover</p></div>
@@ -399,11 +396,10 @@ export default function ContentPlannerPage() {
               </button>
             </div>
           </div>
-        </div>,
-        document.body,
+        </Modal>
       )}
 
-      {selectedProject && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={(event) => event.target === event.currentTarget && setSelectedProject(null)}><div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-line bg-card"><div className="flex items-start justify-between border-b border-line p-5"><div><span className="meta">{stages[selectedProject.status].title}</span><h2 className="mt-1.5 text-lg font-medium text-fg">{selectedProject.title}</h2></div><button onClick={() => setSelectedProject(null)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg" aria-label="Close"><X className="h-5 w-5" strokeWidth={1.5} /></button></div><div className="overflow-y-auto p-5"><p className="text-sm leading-6 text-fg-2">{selectedProject.description}</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{selectedProject.demand !== undefined && <div className="rounded-lg border border-line bg-canvas p-4"><p className="text-[13px] text-fg-3">Audience demand</p><p className="mt-2 text-2xl font-medium text-fg tabular-nums">{selectedProject.demand}<span className="text-sm text-fg-3">/100</span></p></div>}<div className="rounded-lg border border-line bg-canvas p-4"><p className="text-[13px] text-fg-3">Next step</p><p className="mt-2 text-sm text-fg">{stages[selectedProject.status].description}</p></div></div><h3 className="mt-6 text-sm font-medium text-fg">Video outline</h3><ol className="mt-3 space-y-2">{(selectedProject.outline || []).map((step, index) => <li key={step} className="flex gap-3 text-sm text-fg-2"><span className="w-5 shrink-0 font-mono text-fg-3 tabular-nums">{String(index + 1).padStart(2, '0')}</span>{step}</li>)}</ol><ProjectScript project={selectedProject} /></div><div className="flex gap-3 border-t border-line p-5"><button onClick={() => setSelectedProject(null)} className="btn btn-secondary">Close</button><button onClick={() => moveProject(selectedProject._id, 1)} disabled={selectedProject.status === 'published'} className="btn btn-primary ml-auto">Move to next stage <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></button></div></div></div>}
+      {selectedProject && <Modal label={selectedProject.title} onClose={() => setSelectedProject(null)}><div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-line bg-card"><div className="flex items-start justify-between border-b border-line p-5"><div><span className="meta">{stages[selectedProject.status].title}</span><h2 className="mt-1.5 text-lg font-medium text-fg">{selectedProject.title}</h2></div><button onClick={() => setSelectedProject(null)} className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg" aria-label="Close"><X className="h-5 w-5" strokeWidth={1.5} /></button></div><div className="overflow-y-auto p-5"><p className="text-sm leading-6 text-fg-2">{selectedProject.description}</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{selectedProject.demand !== undefined && <div className="rounded-lg border border-line bg-canvas p-4"><p className="text-[13px] text-fg-3">Audience demand</p><p className="mt-2 text-2xl font-medium text-fg tabular-nums">{selectedProject.demand}<span className="text-sm text-fg-3">/100</span></p></div>}<div className="rounded-lg border border-line bg-canvas p-4"><p className="text-[13px] text-fg-3">Next step</p><p className="mt-2 text-sm text-fg">{stages[selectedProject.status].description}</p></div></div><h3 className="mt-6 text-sm font-medium text-fg">Video outline</h3><ol className="mt-3 space-y-2">{(selectedProject.outline || []).map((step, index) => <li key={step} className="flex gap-3 text-sm text-fg-2"><span className="w-5 shrink-0 font-mono text-fg-3 tabular-nums">{String(index + 1).padStart(2, '0')}</span>{step}</li>)}</ol><ProjectScript project={selectedProject} /></div><div className="flex gap-3 border-t border-line p-5"><button onClick={() => setSelectedProject(null)} className="btn btn-secondary">Close</button><button onClick={() => moveProject(selectedProject._id, 1)} disabled={selectedProject.status === 'published'} className="btn btn-primary ml-auto">Move to next stage <ArrowRight className="h-4 w-4" strokeWidth={1.5} /></button></div></div></Modal>}
     </div>
   )
 }

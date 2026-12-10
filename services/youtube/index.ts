@@ -312,11 +312,22 @@ class YouTubeLiveAdapter {
     const uploads = channels.items?.[0]?.contentDetails.relatedPlaylists.uploads
     if (!uploads) return []
 
-    const playlist = await this.get<{
-      items?: Array<{ contentDetails: { videoId: string } }>
-    }>('/playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: Math.min(Math.max(maxResults, 1), 50) }, accessToken)
+    return this.getVideoDetails(await this.getUploadIds(uploads, Math.min(Math.max(maxResults, 1), 50), accessToken), accessToken)
+  }
 
-    return this.getVideoDetails(playlist.items?.map((i) => i.contentDetails.videoId) ?? [], accessToken)
+  /** Video ids in an uploads playlist. YouTube answers 404 for a channel that has never uploaded: that is an empty list, not an error. */
+  private async getUploadIds(playlistId: string, maxResults: number, token?: string): Promise<string[]> {
+    try {
+      const playlist = await this.get<{ items?: Array<{ contentDetails: { videoId: string } }> }>(
+        '/playlistItems',
+        { part: 'contentDetails', playlistId, maxResults },
+        token
+      )
+      return playlist.items?.map((i) => i.contentDetails.videoId) ?? []
+    } catch (err) {
+      if (err instanceof YouTubeApiError && err.reason === 'playlistNotFound') return []
+      throw err
+    }
   }
 
   /** Any public channel by @handle or channel ID, with its latest uploads. About 4 quota units. */
@@ -334,12 +345,7 @@ class YouTubeLiveAdapter {
     }, token)
     const item = data.items?.[0]
     if (!item) return null
-    const playlist = await this.get<{ items?: Array<{ contentDetails: { videoId: string } }> }>(
-      '/playlistItems',
-      { part: 'contentDetails', playlistId: item.contentDetails.relatedPlaylists.uploads, maxResults },
-      token
-    )
-    const videos = await this.getVideoDetails(playlist.items?.map((i) => i.contentDetails.videoId) ?? [], token)
+    const videos = await this.getVideoDetails(await this.getUploadIds(item.contentDetails.relatedPlaylists.uploads, maxResults, token), token)
     return {
       channel: {
         channelId: item.id,
@@ -525,13 +531,13 @@ export const getMyChannel = async (accessToken?: string): Promise<ChannelInfo | 
   return adapter.getMyChannel(accessToken)
 }
 
-/** Top comments on one of the signed-in user's videos; [] when the video has comments turned off. */
-export const getMyVideoComments = async (accessToken: string, videoId: string, maxResults = 50): Promise<YouTubeComment[]> => {
+/** Comments on one of the signed-in user's videos (top ones unless order is 'time'); [] when the video has comments turned off. */
+export const getMyVideoComments = async (accessToken: string, videoId: string, maxResults = 50, order?: FetchCommentsOptions['order']): Promise<YouTubeComment[]> => {
   if (isDemoMode()) {
     return (await new YouTubeDemoAdapter().getVideoComments(videoId, { maxResults })).comments
   }
   try {
-    const { comments } = await new YouTubeLiveAdapter(process.env.YOUTUBE_API_KEY).getVideoComments(videoId, { maxResults }, accessToken)
+    const { comments } = await new YouTubeLiveAdapter(process.env.YOUTUBE_API_KEY).getVideoComments(videoId, { maxResults, order }, accessToken)
     return comments
   } catch (err) {
     if (err instanceof YouTubeApiError && err.reason === 'commentsDisabled') return []
@@ -624,9 +630,9 @@ export async function getVideoAnalytics(accessToken: string, videoId: string, pu
 }
 
 // Named exports
-/** Any channel by ID. Live mode uses the signed-in user's token when given, else YOUTUBE_API_KEY. */
+/** Any channel by ID. Live mode uses the signed-in user's token when given, else YOUTUBE_API_KEY, else fails: never sample data. */
 export const getChannelInfo = (channelId: string, accessToken?: string) =>
-  isDemoMode() || (!accessToken && !process.env.YOUTUBE_API_KEY)
+  isDemoMode()
     ? getYouTubeService().getChannelInfo(channelId)
     : new YouTubeLiveAdapter(process.env.YOUTUBE_API_KEY).getChannelInfo(channelId, accessToken)
 

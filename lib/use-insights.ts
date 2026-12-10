@@ -4,8 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LiveInsights } from '@/app/api/audience/insights/route'
 
 export async function apiCall<T>(input: string, init?: RequestInit): Promise<T> {
-  const json = await (await fetch(input, init)).json()
-  if (!json.success) throw new Error(json.error ?? 'Request failed')
+  const res = await fetch(input, init)
+  // A proxy or timeout error page is HTML, not JSON
+  const json = await res.json().catch(() => null)
+  if (!json?.success) throw new Error(json?.error ?? `Request failed (${res.status}). Please try again.`)
   return json.data
 }
 

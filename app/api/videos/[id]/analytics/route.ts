@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
-import { fail, ok, parseQuery, serverError } from '@/lib/api-helpers'
+import { fail, ok, parseQuery, rateLimit, serverError } from '@/lib/api-helpers'
 import { youtubeAccess } from '@/lib/youtube-access'
 import { AnalyticsQuery, VideoIdSchema } from '@/schemas/api'
 import { getVideoAnalytics, type VideoAnalytics } from '@/services/youtube'
@@ -18,6 +18,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const session = await auth()
     const access = youtubeAccess(session)
     if (access.problem) return fail(access.problem.message, access.problem.status)
+    const limited = rateLimit(request, 'read', session?.user?.id)
+    if (limited) return limited
 
     return ok<VideoAnalytics>(await getVideoAnalytics(access.token, id, query.data.publishedAt))
   } catch (err) {

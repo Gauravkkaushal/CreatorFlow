@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { CheckCircle2, FileText, PenLine, Tag, X } from 'lucide-react'
+import { Modal } from '@/components/ui/modal'
 import type { YouTubeVideo } from '@/types'
 
 export interface SEOResult {
@@ -28,7 +29,7 @@ interface Props {
 export function SeoModal({ video, loading, result, error, onClose }: Props) {
   const [activeTab, setActiveTab] = useState<'titles' | 'tags' | 'description'>('titles')
   return (
-    <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <Modal label={`Search suggestions for ${video.title}`} onClose={onClose}>
       <div className="bg-card border border-line rounded-xl w-full max-w-2xl max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-line">
           <div className="flex items-center gap-3">
@@ -40,7 +41,7 @@ export function SeoModal({ video, loading, result, error, onClose }: Props) {
               <p className="text-xs text-fg-3 truncate max-w-sm">{video.title}</p>
             </div>
           </div>
-          <button onClick={() => onClose()} className="text-fg-3 hover:text-fg-2">
+          <button aria-label="Close" onClick={() => onClose()} className="text-fg-3 hover:text-fg-2">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -149,6 +150,6 @@ export function SeoModal({ video, loading, result, error, onClose }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

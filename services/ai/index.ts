@@ -288,7 +288,7 @@ Return JSON:
 
 Output JSON only.`
 
-    const raw = await this.generate(prompt)
+    const raw = await this.generate(prompt, true)
     const parsed = parseJSON<unknown>(raw)
     const validated = ContentIdeasAISchema.safeParse(parsed)
 
@@ -311,7 +311,7 @@ Return JSON array of outline points (8-15 items):
 
 Output JSON array only.`
 
-    const raw = await this.generate(prompt)
+    const raw = await this.generate(prompt, true)
     const parsed = parseJSON<string[]>(raw)
     if (!Array.isArray(parsed)) throw unreadable('the outline')
     return parsed.slice(0, 20)
@@ -362,7 +362,7 @@ Return JSON:
 
 Make sections add up to approximately ${duration} minutes. Output JSON only.`
 
-    const raw = await this.generate(prompt)
+    const raw = await this.generate(prompt, true)
     const parsed = parseJSON<unknown>(raw)
     const validated = LivestreamAgendaAISchema.safeParse(parsed)
 
@@ -391,7 +391,7 @@ Return a JSON array of 3 strings only.`
 
     const raw = await this.generate(prompt, true)
     const parsed = parseJSON<string[]>(raw)
-    if (!Array.isArray(parsed)) return []
+    if (!Array.isArray(parsed)) throw unreadable('the reply drafts')
     return parsed.filter((r) => typeof r === 'string').slice(0, 3)
   }
 

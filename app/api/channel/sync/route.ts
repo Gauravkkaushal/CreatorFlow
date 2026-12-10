@@ -69,9 +69,9 @@ export async function POST(request: NextRequest) {
       return fail('Your latest videos have no comments to analyze yet.', 422)
     }
 
-    const result = await analyzeComments(comments, `${channel.channelTitle} (latest ${videos.length} videos)`)
-
+    // Connect before the AI call, so an unreachable database does not waste it
     if (!(await connectDB())) return fail('MONGODB_URI is not set, so the analysis cannot be saved.', 500)
+    const result = await analyzeComments(comments, `${channel.channelTitle} (latest ${videos.length} videos)`)
     await AudienceAnalysis.create({
       userId: session.user.id,
       channelId: channel.channelId,

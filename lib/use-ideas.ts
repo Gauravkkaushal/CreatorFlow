@@ -33,11 +33,15 @@ export function useIdeas(enabled = true) {
   return useQuery({ queryKey: KEY, queryFn: () => apiCall<Idea[]>('/api/ideas'), enabled })
 }
 
+// The cache updates below do nothing until the list has loaded: filling it with one idea would hide all the others.
 export function useCreateIdea() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: IdeaInput) => apiCall<Idea>('/api/ideas', { method: 'POST', ...json(input) }),
-    onSuccess: (idea) => queryClient.setQueryData<Idea[]>(KEY, (ideas = []) => [idea, ...ideas]),
+    onSuccess: (idea) => {
+      if (!queryClient.getQueryData(KEY)) return queryClient.invalidateQueries({ queryKey: KEY })
+      queryClient.setQueryData<Idea[]>(KEY, (ideas) => ideas && [idea, ...ideas])
+    },
   })
 }
 
@@ -49,10 +53,10 @@ export function useUpdateIdea() {
     onMutate: async ({ id, ...fields }) => {
       await queryClient.cancelQueries({ queryKey: KEY })
       const previous = queryClient.getQueryData<Idea[]>(KEY)
-      queryClient.setQueryData<Idea[]>(KEY, (ideas = []) => ideas.map((idea) => (idea._id === id ? { ...idea, ...fields } : idea)))
+      queryClient.setQueryData<Idea[]>(KEY, (ideas) => ideas?.map((idea) => (idea._id === id ? { ...idea, ...fields } : idea)))
       return { previous }
     },
     onError: (_err, _update, context) => queryClient.setQueryData(KEY, context?.previous),
-    onSuccess: (idea) => queryClient.setQueryData<Idea[]>(KEY, (ideas = []) => ideas.map((i) => (i._id === idea._id ? idea : i))),
+    onSuccess: (idea) => queryClient.setQueryData<Idea[]>(KEY, (ideas) => ideas?.map((i) => (i._id === idea._id ? idea : i))),
   })
 }

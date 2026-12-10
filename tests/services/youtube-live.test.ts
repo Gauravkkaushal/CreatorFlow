@@ -130,6 +130,24 @@ describe('YouTube Data API (live)', () => {
     await getChannelInfo('UCreal123')
     expect(calls[1].url.searchParams.get('key')).toBe('AIza-restricted-key')
   })
+
+  it('fails a channel lookup with no token and no key, rather than answering with the sample channel', async () => {
+    delete process.env.YOUTUBE_API_KEY
+    mockGoogle(channelApi)
+    await expect(getChannelInfo('UCreal123')).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('lists no videos, instead of failing, for a channel that has never uploaded', async () => {
+    mockGoogle((url) => (url.pathname.endsWith('/playlistItems') ? googleError(404, 'playlistNotFound') : channelApi(url)))
+    expect(await getMyVideos('tok')).toEqual([])
+  })
+
+  it('can fetch the newest comments first', async () => {
+    mockGoogle(() => ({ body: { items: [] } }))
+    await getMyVideoComments('tok', 'vidA', 50, 'time')
+    await getMyVideoComments('tok', 'vidA')
+    expect(calls.map((c) => c.url.searchParams.get('order'))).toEqual(['time', 'relevance'])
+  })
 })
 
 describe('Google error mapping', () => {
