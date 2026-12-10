@@ -17,8 +17,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await parseBody(request, ReplyDraftsBody)
     if (error) return error
 
-    const context = [data.videoTitle, await writingStyle(session?.user?.id)].filter(Boolean).join('. ')
-    const replies = await suggestCommentReplies(data.comment, context || undefined, data.authorName)
+    const replies = await suggestCommentReplies(data.comment, data.videoTitle, data.authorName, await writingStyle(session?.user?.id))
     return ok({ replies })
   } catch (err) {
     return serverError('POST /api/comments/replies', err)

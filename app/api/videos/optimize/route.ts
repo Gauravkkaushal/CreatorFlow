@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       suggestedIdeas: [videoTitle],
       priorityScore: 85,
       scoreExplanation: 'User-requested optimization',
-    }, await writingStyle(session.user.id))
+    }, undefined, await writingStyle(session.user.id))
     const firstIdea = ideas[0]
 
     const titles = firstIdea

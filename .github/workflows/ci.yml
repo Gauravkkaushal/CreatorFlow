@@ -77,6 +77,7 @@ jobs:
       - run: node tests/auth-adapter.check.mjs
       - run: npx jest tests/api/settings.test.ts
         env:
+          MONGODB_LOG_ALL: debug
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017/settings-check
 
   audit:

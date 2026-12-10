@@ -36,12 +36,11 @@ export async function POST(request: NextRequest) {
       tone && `Tone: ${tone}`,
       targetAudience && `Target audience: ${targetAudience}`,
       format && `Preferred format: ${format}`,
-      await writingStyle(session.user.id),
     ]
       .filter(Boolean)
       .join('. ')
 
-    const ideas: AIContentIdeaOutput[] = await generateContentIdeas(topicObj, context || undefined)
+    const ideas: AIContentIdeaOutput[] = await generateContentIdeas(topicObj, context || undefined, await writingStyle(session.user.id))
     return ok(ideas, { message: `Generated ${ideas.length} content idea(s)` })
   } catch (err) {
     return serverError('POST /api/ai/generate-ideas', err)
