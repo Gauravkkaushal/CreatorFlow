@@ -204,7 +204,7 @@ export function CalendarView({ initialYear, initialMonth }: { initialYear?: numb
   const handleRemoveEvent = (id: string) => {
     // Live: only unschedule, so the idea stays in the content planner
     if (isDemo) setDemoEvents((prev) => prev.filter((e) => e.id !== id))
-    else updateIdea.mutate({ id, scheduledDate: null, ...(selectedEvent?.status === 'scheduled' && { status: 'approved' }) })
+    else updateIdea.mutate({ id, scheduledDate: null, ...(ideas.data?.find((i) => i._id === id)?.status === 'scheduled' && { status: 'approved' }) })
     setSelectedEvent(null)
   }
 

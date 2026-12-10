@@ -58,7 +58,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // Auth.js only trusts the request host on Vercel or in dev. Outside those, `next start`
   // fails every session call with UntrustedHost unless the app's URL is set explicitly.
   trustHost: process.env.AUTH_TRUST_HOST === 'true' || Boolean(process.env.AUTH_URL || process.env.NEXTAUTH_URL),
-  ...(hasMongo ? { adapter: MongoDBAdapter(client) } : {}),
+  // connect() every time: it is free once connected, and a client whose first connection failed never retries by itself
+  ...(hasMongo ? { adapter: MongoDBAdapter(() => client.connect()) } : {}),
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID ?? '',

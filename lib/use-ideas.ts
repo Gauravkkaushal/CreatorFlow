@@ -38,7 +38,10 @@ export function useCreateIdea() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: IdeaInput) => apiCall<Idea>('/api/ideas', { method: 'POST', ...json(input) }),
-    onSuccess: (idea) => queryClient.setQueryData<Idea[]>(KEY, (ideas) => ideas && [idea, ...ideas]),
+    onSuccess: (idea) => {
+      if (!queryClient.getQueryData(KEY)) return queryClient.invalidateQueries({ queryKey: KEY })
+      queryClient.setQueryData<Idea[]>(KEY, (ideas) => ideas && [idea, ...ideas])
+    },
   })
 }
 

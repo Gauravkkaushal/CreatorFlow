@@ -5,7 +5,7 @@ import { MongoDBAdapter } from '@auth/mongodb-adapter'
 import { MongoClient } from 'mongodb'
 
 const client = new MongoClient('mongodb://127.0.0.1:27017/adapter-check')
-const adapter = MongoDBAdapter(client)
+const adapter = MongoDBAdapter(() => client.connect())
 const google = { provider: 'google', providerAccountId: 'g1' }
 
 const user = await adapter.createUser({ name: 'A', email: 'a@example.com', emailVerified: null })
