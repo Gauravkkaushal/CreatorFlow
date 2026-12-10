@@ -50,13 +50,18 @@ function Teleprompter({ text, wpm, onClose }: { text: string; wpm: number; onClo
     if (!playing) return
     let frame = 0
     let last = performance.now()
+    // Browsers round scrollTop to whole pixels, so slow speeds (under 1px a frame) need their own running position
+    let position = scroller.current?.scrollTop ?? 0
     const tick = (time: number) => {
       const el = scroller.current
       if (el) {
         const distance = el.scrollHeight - el.clientHeight
         // Scroll the whole script in its spoken runtime at 1x
         const perMs = total > 0 ? distance / (total * 1000) : 0
-        el.scrollTop += perMs * (time - last) * speed
+        // Follow the reader when they scroll by hand
+        if (Math.abs(el.scrollTop - position) > 2) position = el.scrollTop
+        position += perMs * (time - last) * speed
+        el.scrollTop = position
         setProgress(distance > 0 ? el.scrollTop / distance : 1)
         if (el.scrollTop >= distance - 1) setPlaying(false)
       }
@@ -162,6 +167,8 @@ export default function ScriptStudioPage() {
           </>
         }
       />
+
+      {updateIdea.error && <p role="alert" className="text-[13px] text-negative">Could not save the script: {updateIdea.error.message}</p>}
 
       <div className="surface flex flex-col gap-4 p-4 md:flex-row md:items-end">
         <div className="min-w-0 flex-1">

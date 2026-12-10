@@ -1,41 +1,15 @@
-// MongoDB client promise for NextAuth adapter
-// This file exports a promise (not the connection itself) as required by @auth/mongodb-adapter
+// MongoDB client for the Auth.js adapter. Connects on first use: a client connected here instead would
+// crash the process, or leave sign-in broken until a restart, if the database were down at startup.
 
 import { MongoClient } from "mongodb"
 
-const uri = process.env.MONGODB_URI ?? ''
-const options = {}
-
-let client: MongoClient
-let clientPromise: Promise<MongoClient>
-
-if (!uri) {
-  // In demo mode or build analysis, MONGODB_URI is absent.
-  // We return a rejected promise so any attempted runtime usage fails cleanly
-  // rather than crashing top-level module evaluation during `next build`.
-  const missingError = new Error(
-    'MONGODB_URI environment variable is not set. ' +
-    'Set it in .env.local or set DEMO_MODE=true to run without a database.'
-  )
-  clientPromise = Promise.reject(missingError)
-  // Prevent unhandled promise rejection warnings in environments where adapter is not invoked
-  clientPromise.catch(() => {})
-} else if (process.env.NODE_ENV === 'development') {
-  // In development, use a global variable to preserve the value
-  // across module reloads caused by HMR (Hot Module Replacement).
-  const globalWithMongo = global as typeof globalThis & {
-    _mongoClientPromise?: Promise<MongoClient>
-  }
-
-  if (!globalWithMongo._mongoClientPromise) {
-    client = new MongoClient(uri, options)
-    globalWithMongo._mongoClientPromise = client.connect()
-  }
-  clientPromise = globalWithMongo._mongoClientPromise!
-} else {
-  // In production, it's best to not use a global variable.
-  client = new MongoClient(uri, options)
-  clientPromise = client.connect()
+declare global {
+  var _mongoClient: MongoClient | undefined
 }
 
-export default clientPromise
+// The placeholder is never connected to: lib/auth.ts only adds the adapter when MONGODB_URI is set
+const client = global._mongoClient ?? new MongoClient(process.env.MONGODB_URI || 'mongodb://localhost')
+// Reuse one client across hot reloads in development
+if (process.env.NODE_ENV === 'development') global._mongoClient = client
+
+export default client

@@ -31,22 +31,22 @@ export interface RateLimitStore {
 }
 
 export class MemoryStore implements RateLimitStore {
-  private hits = new Map<string, number[]>()
+  private hits = new Map<string, { times: number[]; windowMs: number }>()
   private lastSweep = 0
 
   hit(key: string, now: number, rule: RateLimitRule): RateLimitResult {
-    this.sweep(now, rule.windowMs)
+    this.sweep(now)
     const windowStart = now - rule.windowMs
-    const recent = (this.hits.get(key) ?? []).filter((t) => t > windowStart)
+    const recent = (this.hits.get(key)?.times ?? []).filter((t) => t > windowStart)
 
     if (recent.length >= rule.limit) {
-      this.hits.set(key, recent)
+      this.hits.set(key, { times: recent, windowMs: rule.windowMs })
       const retryAfter = Math.max(1, Math.ceil((recent[0] + rule.windowMs - now) / 1000))
       return { allowed: false, limit: rule.limit, remaining: 0, retryAfter }
     }
 
     recent.push(now)
-    this.hits.set(key, recent)
+    this.hits.set(key, { times: recent, windowMs: rule.windowMs })
     return { allowed: true, limit: rule.limit, remaining: rule.limit - recent.length, retryAfter: 0 }
   }
 
@@ -55,10 +55,10 @@ export class MemoryStore implements RateLimitStore {
   }
 
   /** Drop idle keys so the map cannot grow without bound */
-  private sweep(now: number, windowMs: number) {
+  private sweep(now: number) {
     if (now - this.lastSweep < 60_000) return
     this.lastSweep = now
-    for (const [key, times] of this.hits) {
+    for (const [key, { times, windowMs }] of this.hits) {
       if (!times.length || times[times.length - 1] <= now - windowMs) this.hits.delete(key)
     }
   }

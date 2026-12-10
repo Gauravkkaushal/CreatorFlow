@@ -3,7 +3,7 @@ import { auth } from '@/lib/auth'
 import { isDemoMode } from '@/lib/demo-mode'
 import { getMyVideos } from '@/services/youtube'
 import { youtubeAccess } from '@/lib/youtube-access'
-import { fail, ok, parseQuery, serverError } from '@/lib/api-helpers'
+import { fail, ok, parseQuery, rateLimit, serverError } from '@/lib/api-helpers'
 import { VideosQuery } from '@/schemas/api'
 import type { YouTubeVideo } from '@/types'
 
@@ -19,6 +19,8 @@ export async function GET(request: NextRequest) {
 
     const access = youtubeAccess(session)
     if (access.problem) return fail(access.problem.message, access.problem.status)
+    const limited = rateLimit(request, 'read', session?.user?.id)
+    if (limited) return limited
 
     return ok<YouTubeVideo[]>(await getMyVideos(access.token, query.data.maxResults))
   } catch (err) {

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+- The Google access token is no longer part of the session sent to the browser
+
+### Fixed
+- Live accounts never show sample channel data, and channels without uploads no longer fail
+- Switching accounts in another tab no longer leaves the previous account's data on screen
+- Rate-limit clean-up uses each limit's own window; reads are rate limited too
+- A database outage at startup no longer crashes the server or breaks sign-in until a restart
+- Teleprompter scrolls at slow speeds; streams without a date no longer show an invalid one
+- Dialogs trap focus, close on Escape and return focus
+
 ## [1.0.0] - 2026-12-03
 
 ### Added

@@ -28,6 +28,14 @@ describe('MemoryStore sliding window', () => {
     expect(store.hit('b', 3, rule).allowed).toBe(true)
   })
 
+  it('cleanup triggered by a short-window key keeps the history of a long-window key', () => {
+    const store = new MemoryStore()
+    const long = { limit: 1, windowMs: 600_000 }
+    store.hit('sync', 100_000, long)
+    store.hit('ai', 200_000, rule) // runs the sweep
+    expect(store.hit('sync', 200_001, long).allowed).toBe(false)
+  })
+
   it('a blocked request does not extend the block', () => {
     const store = new MemoryStore()
     for (const t of [0, 1, 2]) store.hit('k', t, rule)

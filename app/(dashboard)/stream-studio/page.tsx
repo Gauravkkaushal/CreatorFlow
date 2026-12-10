@@ -20,7 +20,10 @@ import { useIdeas, useCreateIdea } from '@/lib/use-ideas'
 const isDemo = isClientDemoMode()
 const audienceTopics = isDemo ? DEMO_TOPICS : []
 import { formatDateTime } from '@/lib/utils'
+import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/ui/page-header'
+
+type Broadcast = Omit<typeof DEMO_BROADCASTS[0], 'scheduledStartTime'> & { scheduledStartTime: Date | null }
 
 // ─── Pre-stream checklist ───────────────────────────────────────────────────
 const DEFAULT_CHECKLIST = [
@@ -43,7 +46,7 @@ const STREAM_TEMPLATES = [
 export default function StreamStudioPage() {
   const [checklist, setChecklist] = useState(DEFAULT_CHECKLIST)
   const [showNewStream, setShowNewStream] = useState(false)
-  const [showAgendaModal, setShowAgendaModal] = useState<typeof DEMO_BROADCASTS[0] | null>(null)
+  const [showAgendaModal, setShowAgendaModal] = useState<Broadcast | null>(null)
   const [generatingAgenda, setGeneratingAgenda] = useState(false)
   const [generatedAgenda, setGeneratedAgenda] = useState<string | null>(null)
   const [streamTitle, setStreamTitle] = useState('')
@@ -61,7 +64,7 @@ export default function StreamStudioPage() {
         _id: idea._id,
         title: idea.title,
         description: idea.description ?? '',
-        scheduledStartTime: new Date(idea.scheduledDate ?? idea.createdAt),
+        scheduledStartTime: idea.scheduledDate ? new Date(idea.scheduledDate) : null,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         status: 'local' as const,
         isDemo: false,
@@ -88,7 +91,7 @@ export default function StreamStudioPage() {
     setChecklist((prev) => prev.map((c) => c.id === id ? { ...c, done: !c.done } : c))
   }
 
-  const handleGenerateAgenda = (broadcast: typeof DEMO_BROADCASTS[0]) => {
+  const handleGenerateAgenda = (broadcast: Broadcast) => {
     setShowAgendaModal(broadcast)
     setGeneratingAgenda(true)
     setGeneratedAgenda(null)
@@ -144,13 +147,13 @@ export default function StreamStudioPage() {
               <div className="flex items-start gap-6">
                 <div className="flex-1 min-w-0">
                   <p className="meta flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent-ink" /> Scheduled
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent-ink" /> {broadcast.scheduledStartTime ? 'Scheduled' : 'Not scheduled'}
                     {broadcast.isDemo && <span>· demo</span>}
                   </p>
                   <h3 className="mt-2 text-lg font-medium text-fg">{broadcast.title}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-fg-2">{broadcast.description}</p>
                   <p className="meta mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" strokeWidth={1.5} /> {formatDateTime(broadcast.scheduledStartTime)}</span>
+                    <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" strokeWidth={1.5} /> {broadcast.scheduledStartTime ? formatDateTime(broadcast.scheduledStartTime) : 'No date yet'}</span>
                     <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" strokeWidth={1.5} /> {broadcast.timezone}</span>
                   </p>
 
@@ -264,7 +267,7 @@ export default function StreamStudioPage() {
 
       {/* New Stream Modal */}
       {showNewStream && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setShowNewStream(false)}>
+        <Modal label="Plan a stream" onClose={() => setShowNewStream(false)}>
           <div className="bg-card border border-line rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between p-5 border-b border-line">
               <div className="flex items-center gap-2">
@@ -273,7 +276,7 @@ export default function StreamStudioPage() {
                 </div>
                 <h2 className="text-base font-medium text-fg">Plan a stream</h2>
               </div>
-              <button onClick={() => setShowNewStream(false)} className="text-fg-3 hover:text-fg-2">
+              <button aria-label="Close" onClick={() => setShowNewStream(false)} className="text-fg-3 hover:text-fg-2">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -390,16 +393,16 @@ export default function StreamStudioPage() {
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Agenda Modal */}
       {showAgendaModal && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setShowAgendaModal(null)}>
+        <Modal label="AI stream agenda" onClose={() => setShowAgendaModal(null)}>
           <div className="bg-card border border-line rounded-xl w-full max-w-lg max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between p-5 border-b border-line">
               <h2 className="text-base font-medium text-fg">AI stream agenda</h2>
-              <button onClick={() => setShowAgendaModal(null)} className="text-fg-3 hover:text-fg-2">
+              <button aria-label="Close" onClick={() => setShowAgendaModal(null)} className="text-fg-3 hover:text-fg-2">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -426,7 +429,7 @@ export default function StreamStudioPage() {
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

@@ -15,6 +15,7 @@ import { DEMO_CONTENT_IDEAS, isClientDemoMode } from '@/lib/demo-mode'
 import { useIdeas, useCreateIdea, useUpdateIdea } from '@/lib/use-ideas'
 
 import { cn, formatDate } from '@/lib/utils'
+import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/ui/page-header'
 
 const isDemo = isClientDemoMode()
@@ -203,7 +204,7 @@ export function CalendarView({ initialYear, initialMonth }: { initialYear?: numb
   const handleRemoveEvent = (id: string) => {
     // Live: only unschedule, so the idea stays in the content planner
     if (isDemo) setDemoEvents((prev) => prev.filter((e) => e.id !== id))
-    else updateIdea.mutate({ id, scheduledDate: null })
+    else updateIdea.mutate({ id, scheduledDate: null, ...(selectedEvent?.status === 'scheduled' && { status: 'approved' }) })
     setSelectedEvent(null)
   }
 
@@ -378,7 +379,7 @@ export function CalendarView({ initialYear, initialMonth }: { initialYear?: numb
 
       {/* Add Event Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setShowModal(false)}>
+        <Modal label="Schedule a video or stream" onClose={() => setShowModal(false)}>
           <div className="bg-card border border-line rounded-xl w-full max-w-md">
             <div className="flex items-center justify-between p-5 border-b border-line">
               <h2 className="text-base font-medium text-fg">Schedule a video or stream</h2>
@@ -458,7 +459,7 @@ export function CalendarView({ initialYear, initialMonth }: { initialYear?: numb
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
