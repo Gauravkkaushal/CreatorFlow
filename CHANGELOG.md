@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Security
 - The Google access token is no longer part of the session sent to the browser
+- `mongodb` 7.10 for the critical SRV advisory (GHSA-qmhq-mh7j-xr7c); the Auth.js adapter is overridden to use it and checked in CI
 
 ### Fixed
 - Live accounts never show sample channel data, and channels without uploads no longer fail

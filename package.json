@@ -30,7 +30,7 @@
     "clsx": "^2.1.1",
     "geist": "^1.9.2",
     "lucide-react": "^1.84.0",
-    "mongodb": "^6.22.0",
+    "mongodb": "^7.9.1",
     "mongoose": "^9.11.2",
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
@@ -55,6 +55,9 @@
   },
   "overrides": {
     "glob": "^15.0.0",
-    "minimatch@>=7.0.0 <11.0.8": "^11.0.10"
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.10",
+    "@auth/mongodb-adapter": {
+      "mongodb": "$mongodb"
+    }
   }
 }

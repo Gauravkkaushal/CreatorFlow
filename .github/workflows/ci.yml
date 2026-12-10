@@ -60,6 +60,22 @@ jobs:
           NEXT_PUBLIC_DEMO_MODE: 'true'
           AUTH_SECRET: ci-only-not-a-real-secret
 
+  sign-in-database:
+    name: Sign-in database
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tests/auth-adapter.check.mjs
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest
